@@ -60,6 +60,33 @@ public:
         return mText;
     }
 
+    /// @brief Replace the displayed text, rebuilding it in place at this label's
+    ///        current rect
+    /// @details No-op if `text` equals the current string (same cheap-check
+    ///          Aello::RText::setText() itself already does) - safe to call every frame
+    ///          with a recomputed value. Otherwise destroys and rebuilds every glyph
+    ///          quad - a GPU-idle-blocking call per glyph (see Aello::RText::setText()'s
+    ///          own doc comment) - so still meant for text that changes on a human/UI
+    ///          cadence, not continuously. Does NOT change this label's rect or notify
+    ///          its parent's sizer, so a caller relying on fixed line positions (e.g. a
+    ///          pool of pre-laid-out log lines) can update text freely without
+    ///          re-triggering layout.
+    /// @param text The new text to display
+    void setText(std::string text);
+
+    /// @brief Change this label's tint color
+    /// @details Cheap - just a stored value applied at the next onPaint(), no rebuild.
+    /// @param color The new tint color (RGBA)
+    void setColor(const glm::vec4& color) {
+        mColor = color;
+    }
+
+    /// @brief Get this label's current tint color
+    /// @return The tint color (RGBA)
+    const glm::vec4& getColor() const {
+        return mColor;
+    }
+
     glm::vec2 getMinSize() const override;
 
     /// @brief Reposition this label, rebuilding its text if already attached

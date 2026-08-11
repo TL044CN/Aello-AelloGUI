@@ -37,6 +37,12 @@ void Label::rebuildText() {
     mTextRenderable->onInit(*mRenderer);
 }
 
+void Label::setText(std::string text) {
+    if (text == mText) return;
+    mText = std::move(text);
+    rebuildText();
+}
+
 void Label::setRect(const Rect& rect) {
     IWidget::setRect(rect);
     rebuildText();
