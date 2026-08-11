@@ -73,7 +73,16 @@ function(finalize_doxygen_input)
   get_property(_inputs GLOBAL PROPERTY DOXYGEN_INPUTS)
   list(REMOVE_DUPLICATES _inputs)
   list(SORT _inputs)
-  string(REPLACE ";" " \\\n" DOXYGEN_INPUT_NL "${_inputs}")
+
+  # Doxygen's INPUT tag is a space-separated list (see the Doxyfile format docs: "Values
+  # that contain spaces should be placed between quotes"); without quoting, any path
+  # containing a space (e.g. a workspace checked out under a directory with a space in its
+  # name) silently splits into two bogus INPUT entries instead of one valid one.
+  set(_quoted_inputs)
+  foreach(_input IN LISTS _inputs)
+    list(APPEND _quoted_inputs "\"${_input}\"")
+  endforeach()
+  string(REPLACE ";" " \\\n" DOXYGEN_INPUT_NL "${_quoted_inputs}")
 
   message(STATUS "Documentation input files: ${DOXYGEN_INPUT_NL}")
 

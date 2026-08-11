@@ -88,34 +88,45 @@ install(TARGETS ${PROJECT_NAME}
 
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
-install(EXPORT Aello_GUITargets
-    FILE Aello_GUITargets.cmake
-    NAMESPACE Aello::
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Aello_GUI
-)
+# The exported Aello_GUITargets.cmake/Aello_GUIConfig.cmake (find_package() support) can only
+# be generated when Aello::Engine itself came from an already-installed, find_package()-able
+# Aello package above - CMake's install(EXPORT ...) refuses to export a target whose PUBLIC
+# link interface points at an in-tree (non-imported) build target that isn't itself part of
+# any export set. When Aello_GUI is instead being built alongside an in-tree Aello - its own
+# submodules/Aello fallback, or a combining parent workspace's add_subdirectory(AelloEngine) -
+# skip Config generation: there is no complete package to find_package() in that scenario
+# anyway, since the in-tree Aello isn't installed either. The plain library/headers above are
+# still installed either way.
+if(NOT TARGET Aello)
+    install(EXPORT Aello_GUITargets
+        FILE Aello_GUITargets.cmake
+        NAMESPACE Aello::
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Aello_GUI
+    )
 
-# aello_gui_add_shaders() (and its bundled chrome shaders/ directory it
-# points at) needs to be available to consumers that reach Aello_GUI via
-# find_package() too, not just add_subdirectory().
-install(FILES CMakeFiles/shaders.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Aello_GUI)
-install(DIRECTORY shaders DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake)
+    # aello_gui_add_shaders() (and its bundled chrome shaders/ directory it
+    # points at) needs to be available to consumers that reach Aello_GUI via
+    # find_package() too, not just add_subdirectory().
+    install(FILES CMakeFiles/shaders.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Aello_GUI)
+    install(DIRECTORY shaders DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake)
 
-configure_package_config_file(
-    CMakeFiles/Aello_GUIConfig.cmake.in
-    ${CMAKE_CURRENT_BINARY_DIR}/Aello_GUIConfig.cmake
-    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Aello_GUI
-)
+    configure_package_config_file(
+        CMakeFiles/Aello_GUIConfig.cmake.in
+        ${CMAKE_CURRENT_BINARY_DIR}/Aello_GUIConfig.cmake
+        INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Aello_GUI
+    )
 
-write_basic_package_version_file(
-    ${CMAKE_CURRENT_BINARY_DIR}/Aello_GUIConfigVersion.cmake
-    VERSION ${PROJECT_VERSION}
-    COMPATIBILITY SameMajorVersion
-)
+    write_basic_package_version_file(
+        ${CMAKE_CURRENT_BINARY_DIR}/Aello_GUIConfigVersion.cmake
+        VERSION ${PROJECT_VERSION}
+        COMPATIBILITY SameMajorVersion
+    )
 
-install(FILES
-    ${CMAKE_CURRENT_BINARY_DIR}/Aello_GUIConfig.cmake
-    ${CMAKE_CURRENT_BINARY_DIR}/Aello_GUIConfigVersion.cmake
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Aello_GUI
-)
+    install(FILES
+        ${CMAKE_CURRENT_BINARY_DIR}/Aello_GUIConfig.cmake
+        ${CMAKE_CURRENT_BINARY_DIR}/Aello_GUIConfigVersion.cmake
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Aello_GUI
+    )
+endif()
 
 finalize_doxygen_input()
