@@ -179,10 +179,16 @@ bool Window::onMouseButton(const glm::vec2& pointPx, const MouseButtonEvent& eve
 
             // Apply any not-yet-applied pending move now, rather than waiting for the
             // next onUpdate() - mDragging is already false at this point, so this also
-            // rebuilds the title text at its final position (see setRect()).
+            // rebuilds the title text at its final position (see setRect()). If no move
+            // is pending (the last onUpdate() tick already applied it, with mDragging
+            // still true then - so setRect() skipped the text rebuild), the rect is
+            // already final but the text isn't - rebuild it explicitly instead of
+            // leaving it stuck at its pre-drag position.
             if (mHasPendingDragMove) {
                 translate(mPendingDragPosition - mRect.position);
                 mHasPendingDragMove = false;
+            } else {
+                rebuildTitleText();
             }
             return true;
         }

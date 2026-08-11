@@ -42,7 +42,9 @@ class Canvas;
 ///          Aello::MouseButtonEvent carries no position of its own - GUILayer is
 ///          responsible for caching the last Aello::CursorEvent position and passing it
 ///          down, the same way Aello::ILayer's own default input handlers cache it for
-///          their camera controller.
+///          their camera controller. onCursorMove/onMouseButton/onMouseScroll all default
+///          to dispatching to children front-to-back (last-added first), stopping at the
+///          first that consumes the event.
 class IWidget {
 protected:
     Rect mRect;
@@ -187,8 +189,6 @@ public:
     virtual void onPaint(Canvas& canvas, IRenderer& renderer);
 
     /// @brief Handle cursor movement
-    /// @details Default: dispatches to children front-to-back (last-added first),
-    ///          stopping at the first that consumes it - does nothing itself.
     /// @param pointPx The current cursor position, in this widget's pixel space
     /// @param event The cursor event
     /// @param input Lets an overriding widget request/release mouse capture (see
@@ -197,8 +197,6 @@ public:
     virtual bool onCursorMove(const glm::vec2& pointPx, const CursorEvent& event, IInputContext& input);
 
     /// @brief Handle a mouse button press/release
-    /// @details Default: dispatches to children front-to-back (last-added first),
-    ///          stopping at the first that consumes it - does nothing itself.
     /// @param pointPx The current cursor position, in this widget's pixel space (see
     ///                this class's own doc comment for why this isn't read off the event)
     /// @param event The mouse button event
@@ -208,8 +206,6 @@ public:
     virtual bool onMouseButton(const glm::vec2& pointPx, const MouseButtonEvent& event, IInputContext& input);
 
     /// @brief Handle a mouse scroll
-    /// @details Default: dispatches to children front-to-back (last-added first),
-    ///          stopping at the first that consumes it - does nothing itself.
     /// @param pointPx The current cursor position, in this widget's pixel space
     /// @param event The mouse scroll event
     /// @param input Lets an overriding widget request/release mouse capture (see
