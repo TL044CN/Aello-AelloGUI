@@ -1,0 +1,90 @@
+/**
+ * @file guide_widgets.dox
+ * @brief Widgets guide page of Aello_GUI
+ * @author Shodan
+ * @date 06.08.2026
+ */
+
+/**
+ * @page aello_gui_guide_widgets_page Widgets
+ *
+ * @tableofcontents
+ *
+ * @section aello_gui_guide_widgets_page_overview Overview
+ *
+ * Every widget - control or container alike - implements Aello::GUI::IWidget, deliberately
+ * mirroring Aello::ILayer's own shape: a bounding rect, owned children, an attach/detach/
+ * update/paint lifecycle, and input hooks that return `true` to consume an event. The one
+ * class a consuming application actually instantiates and pushes into its own
+ * Aello::Application::mLayers is Aello::GUI::GUILayer - see the
+ * [Input](@ref aello_gui_guide_input_page) guide for its integration contract with the
+ * rest of an application.
+ *
+ * @section aello_gui_guide_widgets_page_coordinates Pixel space and Canvas
+ *
+ * Every widget's Aello::GUI::Rect lives in pixel space (top-left origin, +X right, +Y
+ * down) - the same convention screen pixel coordinates and Vulkan's raw NDC both already
+ * use, which is why the conversion is a plain rescale with no axis flip. Aello::GUI::Canvas
+ * is the one place that conversion happens (Aello::GUI::Canvas::toNdcPoint() /
+ * toNdcSize()), and the one place that owns the small set of screen-space pipelines every
+ * widget draws with:
+ *
+ * - `getSolidPipeline()` - a flat-colored quad, its color set via a `"color"` push
+ *   constant before each draw (panel/window backgrounds, borders, checkbox boxes, ...).
+ * - `getTextPipeline()` - Aello::RText glyphs, tinted via a `"tint"` push constant.
+ *
+ * `Canvas::init()` also binds one Aello::IFontAsset's glyph atlas into the text pipeline's
+ * one shared descriptor slot - every widget attached to a given Aello::GUI::GUILayer
+ * therefore renders text with the SAME font (see `Canvas::init()`'s own doc comment for
+ * why - it's a hard constraint of how Aello::IFontAsset::instantiate() binds a font into a
+ * pipeline, not a design choice).
+ *
+ * @section aello_gui_guide_widgets_page_lifecycle Lifecycle
+ *
+ * @code{.cpp}
+ * virtual void onAttach(Canvas& canvas, IRenderer& renderer); // build GPU resources
+ * virtual void onDetach(IRenderer& renderer);                 // destroy them
+ * virtual void onUpdate(float deltaTime);                     // e.g. caret blink timers
+ * virtual void onPaint(Canvas& canvas, IRenderer& renderer);   // draw
+ * @endcode
+ *
+ * The base IWidget implementations of all four simply recurse into every child - a
+ * container overriding one of them (e.g. Aello::GUI::Panel::onAttach(), which builds its
+ * own background quad before calling `IWidget::onAttach()` to attach its children) should
+ * still call the base version to keep that recursion working.
+ *
+ * @section aello_gui_guide_widgets_page_moving Repositioning after attach
+ *
+ * A widget that owns rect-derived GPU resources (a background quad, glyph quads, ...)
+ * rebuilds them by overriding the virtual `setRect()`:
+ *
+ * @code{.cpp}
+ * void MyWidget::setRect(const Rect& rect) {
+ *     IWidget::setRect(rect); // store the new rect
+ *     rebuild();              // destroy + recreate this widget's own GPU resources
+ * }
+ * @endcode
+ *
+ * This mirrors Aello::RText::setText()'s own "rebuild, don't mutate" pattern - a quad's
+ * NDC position is baked into its vertex buffer once, at Aello::RScreenQuad::onInit() time,
+ * with no cheaper way to move it afterward.
+ *
+ * Moving a WHOLE subtree (e.g. dragging a window) without changing its internal layout
+ * uses `translate(deltaPx)` instead of calling `setRect()` directly: it shifts every
+ * descendant's rect by the same delta and lets each one rebuild itself, which needs no
+ * sizer re-layout to stay correct (a plain shift preserves every child's position
+ * relative to its parent). `translate()` is itself virtual - a composite widget that
+ * already repositions its own children from its own rect (e.g. Aello::GUI::NumberInput,
+ * which lays its internal TextInput/+/- Button children out itself rather than through
+ * addChild()+ISizer) overrides it to skip the generic per-child recursion, which would
+ * otherwise double-move those children.
+ *
+ * @performance
+ * Rebuilding is not free - Aello::RScreenQuad::onDestroy() blocks on GPU idle (see
+ * Aello::IPipeline::destroyVertexBuffer()'s own doc comment), and Aello::RText rebuilds
+ * one such quad per glyph. A widget whose position changes continuously (a drag, not a
+ * discrete user action) should throttle to once per Aello::GUI::IWidget::onUpdate() call
+ * (i.e. once per rendered frame) rather than rebuilding synchronously on every raw cursor-
+ * move event - see Aello::GUI::Window's own implementation, which does exactly this for
+ * its title-bar drag.
+ */

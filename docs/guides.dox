@@ -1,0 +1,22 @@
+/**
+ * @file guides.dox
+ * @brief Documentation guides main page
+ * @author Shodan
+ * @date 06.08.2026
+ */
+
+/**
+ * @page aello_gui_guides Aello_GUI: Guides
+ *
+ * This section contains detailed guides covering Aello_GUI's architecture, from the
+ * base widget tree to individual controls and how the addon integrates with an Aello
+ * application.
+ *
+ * ## Available Guides
+ *
+ * - @subpage aello_gui_guide_widgets_page
+ * - @subpage aello_gui_guide_layout_page
+ * - @subpage aello_gui_guide_controls_page
+ * - @subpage aello_gui_guide_input_page
+ * - @subpage aello_gui_guide_buildsystem_page
+ */

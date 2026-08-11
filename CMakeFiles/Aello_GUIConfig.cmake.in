@@ -1,0 +1,18 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+find_dependency(Aello CONFIG)
+
+include("${CMAKE_CURRENT_LIST_DIR}/Aello_GUITargets.cmake")
+
+# aello_gui_add_shaders() - see the function's own doc comment in the
+# included file for usage.
+include("${CMAKE_CURRENT_LIST_DIR}/shaders.cmake")
+
+# Contribute to the Aello::Aello umbrella target - find_dependency(Aello)
+# above already brought it in, see the matching comment in AelloConfig.cmake.
+if(TARGET Aello::Aello)
+    target_link_libraries(Aello::Aello INTERFACE Aello::GUI)
+endif()
+
+check_required_components(Aello_GUI)

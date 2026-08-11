@@ -1,0 +1,65 @@
+/**
+ * @file guide_input.dox
+ * @brief Input guide page of Aello_GUI
+ * @author Shodan
+ * @date 06.08.2026
+ */
+
+/**
+ * @page aello_gui_guide_input_page Input
+ *
+ * @tableofcontents
+ *
+ * @section aello_gui_guide_input_page_integration Integrating with an Aello application
+ *
+ * Push exactly one Aello::GUI::GUILayer into Aello::Application::mLayers, LAST - since
+ * Aello::Application::onEvent() dispatches to layers in reverse push order, this gives the
+ * GUI first refusal on every input event, so panels/windows intercept clicks meant for
+ * them before any 3D-scene layer beneath sees them.
+ *
+ * Every GUILayer input hook returns `false` whenever nothing in the widget tree was hit,
+ * so clicks/drags outside any GUI panel still fall through to whatever's beneath (e.g. an
+ * orbit camera controller) - this is the one integration contract the rest of a consuming
+ * application needs to know about; nothing else needs to change to add Aello_GUI to an
+ * existing Aello application.
+ *
+ * @section aello_gui_guide_input_page_capture Mouse capture
+ *
+ * Aello::GUI::IInputContext::captureMouse() routes all subsequent cursor/mouse-button
+ * events directly to one widget, bypassing normal hit-test dispatch, until
+ * `releaseMouse()` is called. Without it, a drag gesture that moves the cursor faster than
+ * the dragged widget's own bounds can track would silently stop being reported - GLFW
+ * cursor-move events for that frame would land outside the widget's rect and never reach
+ * it. Aello::GUI::Window's title-bar drag and Aello::GUI::Button's/Aello::GUI::Checkbox's
+ * own press/release-outside-cancels behavior both rely on it.
+ *
+ * A widget requests capture from within its own `onMouseButton()` override:
+ * @code{.cpp}
+ * bool MyWidget::onMouseButton(const glm::vec2& pointPx, const MouseButtonEvent& event, IInputContext& input) {
+ *     if (event.getAction() == GLFW_PRESS && hitTest(pointPx)) {
+ *         input.captureMouse(this);
+ *         return true;
+ *     }
+ *     // ... release handling calls input.releaseMouse() ...
+ * }
+ * @endcode
+ *
+ * @section aello_gui_guide_input_page_focus Keyboard focus
+ *
+ * Aello::GUI::IInputContext::requestFocus() makes one widget the sole recipient of
+ * Aello::KeyboardEvent/Aello::CharEvent, routed directly by GUILayer rather than through
+ * tree dispatch. A widget opts in by overriding `acceptsFocus()` to return `true` and
+ * calling `requestFocus(this)` from its own `onMouseButton()` when clicked - see
+ * Aello::GUI::TextInput for the only current widget that does. A mouse press landing
+ * outside the focused widget's bounds clears focus before normal dispatch proceeds, so
+ * "click elsewhere to stop typing" works without every widget needing to implement it
+ * itself.
+ *
+ * @section aello_gui_guide_input_page_zorder Z-order
+ *
+ * Aello::GUI::IInputContext::bringToFront() moves a top-level widget (one of GUILayer's
+ * own direct roots, added via `addWidget()` - not an arbitrary descendant) to the front of
+ * the paint/hit-test order: painted last (on top), hit-tested first. Aello::GUI::Window
+ * calls this on any click within its own bounds, not just its title bar, so clicking
+ * anywhere in a window raises it above its siblings.
+ */

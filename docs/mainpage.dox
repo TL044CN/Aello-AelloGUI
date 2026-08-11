@@ -1,0 +1,60 @@
+/**
+ * @file mainpage.dox
+ * @brief Main documentation page of Aello_GUI
+ * @author Shodan
+ * @date 06.08.2026
+ */
+
+/**
+ * @mainpage Aello_GUI: Retained-Mode GUI Addon
+ * **Aello_GUI** is a retained-mode GUI toolkit (windows, sizers, buttons, text input,
+ * sliders, dropdowns, colour pickers, ...) built entirely on top of the
+ * [Aello](https://gitlab.shodan.fyi:223/TL044CN/Aello) engine's existing public API - a
+ * dedicated addon library, not a part of the engine itself. Everything it draws is built
+ * from Aello primitives already documented in Aello's own guides (Aello::RScreenQuad,
+ * Aello::RText, Aello::IRenderer::createColorRenderTarget(), ...); Aello_GUI adds no new
+ * engine-level rendering capability of its own.
+ *
+ * ### Quick Start
+ * Aello_GUI is a sibling submodule of Aello, added the same way, after Aello itself
+ * (Aello_GUI's CMakeLists.txt requires the `Aello::Engine` target to already exist):
+ * @code{.sh}
+ * git submodule add <repository-url> submodules/Aello_GUI
+ * git submodule update --init --recursive
+ * @endcode
+ * @code{.cmake}
+ * add_subdirectory(submodules/Aello)
+ * add_subdirectory(submodules/Aello_GUI)
+ * # Aello::Aello is an umbrella target that aggregates every Aello module present in
+ * # this configure run - here, both the engine and Aello_GUI.
+ * target_link_libraries(${PROJECT_NAME} PUBLIC Aello::Aello)
+ * # Compiles Aello_GUI's own bundled chrome shaders into your build output
+ * aello_gui_add_shaders(${PROJECT_NAME})
+ * @endcode
+ * Aello_GUI can also be consumed as an installed package instead, via
+ * `find_package(Aello_GUI CONFIG REQUIRED)` - see
+ * [Build System](@ref aello_gui_guide_buildsystem_page).
+ * Then push one Aello::GUI::GUILayer into your Aello::Application::mLayers, last, and add
+ * widgets to it:
+ * @code{.cpp}
+ * auto font = std::make_shared<Aello::IFontAsset>("fonts/DejaVuSans.ttf", 16);
+ * auto guiLayer = std::make_unique<Aello::GUI::GUILayer>(width, height, font);
+ *
+ * auto window = std::make_unique<Aello::GUI::Window>(font, "My Window");
+ * window->setRect(Aello::GUI::Rect{glm::vec2(20.0f, 20.0f), glm::vec2(260.0f, 200.0f)});
+ * window->addChild(std::make_unique<Aello::GUI::Label>(font, "Hello!"));
+ *
+ * guiLayer->addWidget(std::move(window));
+ * mLayers.push_back(std::move(guiLayer));
+ * @endcode
+ *
+ * ### Documentation
+ * - **[Widgets](@ref aello_gui_guide_widgets_page)** - IWidget, Canvas, GUILayer, and the
+ *   pixel-space coordinate/rebuild-on-move model every widget follows
+ * - **[Layout](@ref aello_gui_guide_layout_page)** - ISizer, BoxSizer, GridSizer
+ * - **[Controls](@ref aello_gui_guide_controls_page)** - Button, Label, Checkbox,
+ *   TextInput, NumberInput
+ * - **[Input](@ref aello_gui_guide_input_page)** - Mouse capture and keyboard focus via
+ *   IInputContext, and the integration contract with the rest of an Aello application
+ * - **[Build System](@ref aello_gui_guide_buildsystem_page)** - CMake integration
+ */
