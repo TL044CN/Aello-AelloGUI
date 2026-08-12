@@ -50,6 +50,14 @@ void GUILayer::onUpdate(float deltaTime, Aello::IRenderer& renderer) {
         root->onUpdate(deltaTime);
 }
 
+void GUILayer::onShadowPass(Aello::IRenderer& renderer) {
+    for (auto& root : mRoots) {
+        root->forEachCaptureRequest([&](IWidget& widget) {
+            widget.performFreezeCapture(mCanvas, renderer);
+        });
+    }
+}
+
 bool GUILayer::onCursorMove(const Aello::CursorEvent& event) {
     mLastCursorX = event.getXPos();
     mLastCursorY = event.getYPos();

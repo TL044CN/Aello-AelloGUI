@@ -75,7 +75,7 @@ std::size_t TextInput::computeCursorIndexForX(float relativeXPx) const {
     float targetX = relativeXPx - kTextPaddingPx;
     float accumulated = 0.0f;
     for (std::size_t i = 0; i < mText.size(); ++i) {
-        const GlyphInfo* glyph = mFont->findGlyph(mText[i]);
+        std::optional<GlyphInfo> glyph = mFont->findGlyph(mText[i]);
         float advance = glyph ? glyph->advancePx : 0.0f;
         if (targetX < accumulated + advance * 0.5f) return i;
         accumulated += advance;

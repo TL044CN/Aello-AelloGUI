@@ -11,6 +11,7 @@
 
 #include "Aello_GUI/Core/Canvas.hpp"
 
+#include <Aello/Renderer/IPipeline.hpp>
 #include <Aello/Renderer/IRenderer.hpp>
 #include <Aello/Renderer/IShader.hpp>
 
@@ -51,6 +52,46 @@ void Canvas::init(IRenderer& renderer, uint32_t windowWidth, uint32_t windowHeig
     // Every RText drawn through mTextPipeline samples this one bound atlas - see this
     // method's own doc comment on why there's exactly one, for the whole Canvas.
     mGlyphAtlasTexture = defaultFont.instantiate(*mTextPipeline, "glyphAtlas");
+
+    // Drag-freeze quad pipeline - see Canvas.hpp's own doc comment. Texture bound later,
+    // per-drag, by Window::performFreezeCapture() (there's nothing to sample yet).
+    auto dragQuadVertexShader = renderer.loadShader(IShader::Stage::Vertex, "shaders/aello_gui_drag_quad_vert.spv");
+    auto dragQuadFragmentShader =
+        renderer.loadShader(IShader::Stage::Fragment, "shaders/aello_gui_drag_quad_frag.spv");
+    mDragQuadPipelineDesc = PipelineDesc{}
+                                .withShader(dragQuadVertexShader)
+                                .withShader(dragQuadFragmentShader)
+                                .withBlendMode(BlendMode::Alpha)
+                                .withDepthTest(false)
+                                .withDepthWrite(false);
+    mDragQuadPipeline = renderer.createPipeline(mDragQuadPipelineDesc);
+}
+
+void Canvas::beginCapture(IRenderer& renderer, IRenderTarget& target) {
+    // Built fresh, against the ACTUAL target being captured into - see
+    // mOffscreenSolidPipeline's own doc comment on why this doesn't reuse a pipeline
+    // built against some other placeholder target.
+    mOffscreenSolidPipelineDesc = mSolidPipelineDesc;
+    // .withCullMode(CullMode::None) is REQUIRED, not optional - see this field's own
+    // doc comment on why (hash collision with mSolidPipelineDesc otherwise).
+    mOffscreenSolidPipelineDesc.withCullMode(CullMode::None);
+    mOffscreenSolidPipeline = renderer.createOffscreenPipeline(mOffscreenSolidPipelineDesc, target);
+
+    mOffscreenTextPipelineDesc = mTextPipelineDesc;
+    mOffscreenTextPipelineDesc.withCullMode(CullMode::None);
+    mOffscreenTextPipeline = renderer.createOffscreenPipeline(mOffscreenTextPipelineDesc, target);
+    // mOffscreenTextPipeline has its own independent descriptor set from mTextPipeline -
+    // the glyph atlas needs binding into it separately, via the "existing texture, no
+    // new upload" path (mGlyphAtlasTexture is already built, at init()).
+    mOffscreenTextPipeline->bindTexture("glyphAtlas", *mGlyphAtlasTexture);
+
+    mCapturing = true;
+}
+
+void Canvas::endCapture() {
+    mCapturing = false;
+    mOffscreenSolidPipeline.reset();
+    mOffscreenTextPipeline.reset();
 }
 
 glm::vec2 Canvas::toNdcPoint(const glm::vec2& pointPx) const {
@@ -76,7 +117,7 @@ std::unique_ptr<RText> Canvas::makeText(const IFontAsset& font, std::string_view
 float Canvas::measureTextWidth(const IFontAsset& font, std::string_view text) {
     float width = 0.0f;
     for (char codepoint : text) {
-        if (const GlyphInfo* glyph = font.findGlyph(codepoint)) {
+        if (std::optional<GlyphInfo> glyph = font.findGlyph(codepoint)) {
             width += glyph->advancePx;
         }
     }

@@ -100,6 +100,14 @@ public:
     /// @brief Paint every top-level widget, back-to-front
     void onRender(Aello::IRenderer& renderer) override;
 
+    /// @brief Perform any offscreen appearance-capture passes requested this frame
+    /// @details Walks the whole widget tree via IWidget::forEachCaptureRequest() - see
+    ///          IWidget::needsFreezeCapture()'s own doc comment for why this has to
+    ///          happen here (the one point in the frame an offscreen pass can be
+    ///          recorded) rather than synchronously from whatever input event first
+    ///          requested the capture.
+    void onShadowPass(Aello::IRenderer& renderer) override;
+
     /// @brief Update every widget (e.g. caret blink timers)
     void onUpdate(float deltaTime, Aello::IRenderer& renderer) override;
 

@@ -23,6 +23,7 @@
 
 #include <glm/glm.hpp>
 
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -181,6 +182,42 @@ public:
     /// @brief Update this widget (and every descendant) - e.g. caret blink timers
     /// @param deltaTime Time elapsed since the last update, in seconds
     virtual void onUpdate(float deltaTime);
+
+    /// @brief Whether this widget wants an offscreen appearance-capture pass performed
+    ///        this frame (see performFreezeCapture())
+    /// @details Default: false. Mirrors Aello::ILayer::onShadowPass()'s default no-op -
+    ///          only Aello::GUI::Window overrides this, to freeze its appearance into a
+    ///          texture at the start of a drag so the real subtree doesn't need to
+    ///          rebuild its GPU geometry every drag-move frame (see Window's own doc
+    ///          comment). GUILayer::onShadowPass() polls this once per frame via
+    ///          forEachCaptureRequest() below, at the one point in the frame an
+    ///          offscreen pass can actually be recorded (see IRenderer::
+    ///          beginOffscreenPass()'s own doc comment on frame-timing constraints).
+    /// @return True if performFreezeCapture() should be called this frame
+    virtual bool needsFreezeCapture() const {
+        return false;
+    }
+
+    /// @brief Perform the offscreen appearance-capture this widget requested via
+    ///        needsFreezeCapture()
+    /// @details Default: no-op. Only ever called when needsFreezeCapture() just
+    ///          returned true, from GUILayer::onShadowPass() (i.e. after this frame's
+    ///          onUpdate() pass, before beginMainPass()) - see Window::
+    ///          performFreezeCapture() for the concrete implementation.
+    /// @param canvas This widget tree's shared drawing/pipeline resources
+    /// @param renderer The renderer to record the offscreen pass against
+    virtual void performFreezeCapture(Canvas& canvas, IRenderer& renderer) {}
+
+    /// @brief Call `visit` for this widget and every descendant currently requesting a
+    ///        freeze-capture pass (see needsFreezeCapture())
+    /// @details Needs protected mChildren access, so GUILayer::onShadowPass() can drive
+    ///          capture requests across the whole tree without IWidget exposing its
+    ///          child list publicly.
+    /// @param visit Called once per widget currently requesting a capture
+    void forEachCaptureRequest(const std::function<void(IWidget&)>& visit) {
+        if (needsFreezeCapture()) visit(*this);
+        for (auto& child : mChildren) child->forEachCaptureRequest(visit);
+    }
 
     /// @brief Paint this widget (and every descendant), back-to-front
     /// @param canvas The shared drawing/pipeline resources to paint with

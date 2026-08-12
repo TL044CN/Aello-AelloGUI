@@ -24,43 +24,31 @@
 namespace Aello::GUI {
 
 /// @brief A Panel with a title bar (draggable, titled) and a close button
-/// @details Dragging (press+move on the title bar, away from the close button) needs to
-///          reposition this window's chrome every frame, but rebuilding is expensive
-///          (Aello::RScreenQuad's onDestroy() blocks on GPU idle - see
-///          Aello::IPipeline::destroyVertexBuffer()'s own doc comment - and
-///          Aello::RText rebuilds ONE such quad per glyph). Two things keep that cost
-///          under control:
-///          - onCursorMove() only records the drag's latest pointer position; the actual
-///            rebuild happens once per onUpdate() (i.e. once per rendered frame), not
-///            once per raw cursor-move event - GLFW/the OS can report cursor movement far
-///            more often than frames render, and rebuilding synchronously on every one of
-///            those would multiply the already-expensive rebuild by however many events
-///            arrived between frames.
-///          - The title TEXT specifically is skipped during the drag (hidden in
-///            onPaint() rather than kept in a stale position) and only rebuilt once, at
-///            its final position, when the drag ends - it's by far the most expensive
-///            piece (multiple quads, one per glyph) for something that's purely cosmetic
-///            mid-drag. The background/title bar/close button quads (three single-quad
-///            rebuilds) still update every frame, so the window itself tracks the cursor
-///            smoothly.
+/// @details Dragging (press+move on the title bar, away from the close button) used to
+///          reposition this window's whole subtree every frame via IWidget::translate(),
+///          which recursively rebuilds every descendant's GPU geometry (Aello::RScreenQuad
+///          /Aello::RText rebuild-on-setRect(), each blocking on GPU idle - see
+///          Aello::IPipeline::destroyVertexBuffer()'s own doc comment) - a real, visible
+///          stutter for any window with more than a couple of children. Dragging now
+///          works very differently:
+///          - **Drag start**: this window requests an offscreen appearance-capture (see
+///            needsFreezeCapture()/performFreezeCapture()) - the real subtree is painted
+///            ONCE into an offscreen texture, then hidden entirely.
+///          - **While dragging**: onUpdate() only updates mDragQuadOffsetPx (a push
+///            constant, see aello_gui_drag_quad_vert.hlsl) and onPaint() draws a single
+///            quad sampling that captured texture - no widget's setRect()/translate() is
+///            called, so nothing rebuilds, however many children this window has.
+///          - **Drag end**: the real subtree is restored with exactly ONE translate()
+///            call at the final position - the same cost a drag's end already paid
+///            before this change - then the capture texture/quad are torn down.
 ///
-///          Content children (added via Panel::addChild(), optionally through a sizer -
-///          see getContentRect()) move with the window too: the drag applies via
-///          IWidget::translate(), which recursively shifts every descendant's rect (not
-///          just this window's own) and lets each one rebuild whatever rect-derived GPU
-///          resources it owns. That means a window with many/text-heavy children pays a
-///          rebuild per child per drag-frame - same "once per onUpdate(), not once per
-///          raw event" throttling as this window's own chrome above, just multiplied by
-///          however many descendants it has. Fine for the handful of widgets a typical
-///          window holds; a much larger content subtree could reintroduce drag stutter.
-///          If that's ever measured as a real problem, the fix is a push-constant
-///          translation offset in Aello_GUI's own bundled vertex shader (so a drag only
-///          ever updates one push-constant value per draw instead of rebuilding
-///          geometry) - not attempted yet since it requires every pipeline's vertex AND
-///          fragment shaders to declare a byte-identical combined push-constant struct
-///          (confirmed via the engine's own VulkanPipeline.cpp reflection code, which
-///          does NOT merge two independently-declared blocks - see that same file's
-///          PointShadowPushConstants/MarkerConstants shaders for the pattern that DOES work).
+///          Trade-off (explicitly accepted, not a bug): a content child that changes
+///          while this window is frozen (mid-drag) won't visibly update until the drag
+///          ends - the captured texture is static by design. A window resized while
+///          frozen is out of scope (nothing in this codebase does that today).
+///          onCursorMove()'s close-button hover test also reads the pre-drag mRect for
+///          the whole freeze duration rather than ~1 frame as before - cosmetic only
+///          (hover-highlight color), not worth the extra bookkeeping to fix.
 class Window : public Panel {
 private:
     static constexpr float kTitleBarHeightPx = 28.0f;
@@ -88,21 +76,45 @@ private:
     glm::vec2 mPendingDragPosition{0.0f, 0.0f};
     bool mHasPendingDragMove = false;
 
+    /// @brief Whether the cursor has moved at all since this drag started - unlike
+    ///        mHasPendingDragMove (which onUpdate() clears every time it consumes a
+    ///        move, frozen or not), this stays true for the drag's whole remaining
+    ///        duration once set, so onMouseButton's release handler can tell "the
+    ///        window actually moved during this drag" apart from "the last onUpdate()
+    ///        happened to already consume the only move" - using mHasPendingDragMove
+    ///        for that check would wrongly fall back to the window's stale pre-drag
+    ///        mRect.position (which is never itself updated while frozen - see
+    ///        mDragQuadOffsetPx) almost every time, discarding the whole drag.
+    bool mDragHasMoved = false;
+
     bool mClosePressed = false;
     bool mCloseHovered = false;
 
     std::function<void()> mOnClose;
 
+    /// @brief Set true synchronously at drag-start (onMouseButton); polled by
+    ///        needsFreezeCapture(), cleared by performFreezeCapture() once the capture
+    ///        has actually happened - see this class's own doc comment
+    bool mCaptureRequested = false;
+
+    /// @brief True once performFreezeCapture() has run, until drag-end restores the
+    ///        real subtree - see this class's own doc comment
+    bool mFrozen = false;
+
+    std::shared_ptr<IRenderTarget> mCaptureRenderTarget;
+    std::unique_ptr<RScreenQuad> mDragQuad;
+
+    /// @brief Cumulative cursor delta since freeze-start, in pixels - pushed as
+    ///        aello_gui_drag_quad_vert.hlsl's "offsetNdc" constant every frame while frozen
+    glm::vec2 mDragQuadOffsetPx{0.0f, 0.0f};
+
     Rect getTitleBarRect() const;
     Rect getCloseButtonRect() const;
 
-    /// @brief (Re)build the title bar/close button quads at their current rects -
-    ///        cheap (two single quads), safe to call every frame during a drag
+    /// @brief (Re)build the title bar/close button quads at their current rects
     void rebuildQuads();
 
-    /// @brief (Re)build the title text at its current position - expensive (one quad
-    ///        per glyph), deliberately NOT called on every drag frame, see this class's
-    ///        own doc comment
+    /// @brief (Re)build the title text at its current position
     void rebuildTitleText();
 
 public:
@@ -135,12 +147,13 @@ public:
     ///        background/content (via Panel::onDetach())
     void onDetach(IRenderer& renderer) override;
 
-    /// @brief Apply this frame's pending drag move (if any), then update children
+    /// @brief While frozen, update only the drag-quad's push-constant offset; otherwise
+    ///        apply this frame's pending drag move (if any), then update children
     void onUpdate(float deltaTime) override;
 
-    /// @brief Paint this window's background/content, then its title bar chrome on top -
-    ///        the title text is skipped while a drag is in progress (see this class's
-    ///        own doc comment)
+    /// @brief While frozen, draw only the drag quad (the real subtree is entirely
+    ///        skipped); otherwise paint this window's background/content, then its
+    ///        title bar chrome on top - see this class's own doc comment
     void onPaint(Canvas& canvas, IRenderer& renderer) override;
 
     /// @brief Track close-button hover, and record an in-progress drag's latest position
@@ -150,6 +163,15 @@ public:
 
     /// @brief Start a title-bar drag or a close-button press, or fall through to content
     bool onMouseButton(const glm::vec2& pointPx, const MouseButtonEvent& event, IInputContext& input) override;
+
+    /// @brief Whether this window wants its appearance captured for drag-freeze this frame
+    bool needsFreezeCapture() const override {
+        return mCaptureRequested;
+    }
+
+    /// @brief Render this window's current subtree once into an offscreen texture, then
+    ///        switch to painting a single quad sampling it - see this class's own doc comment
+    void performFreezeCapture(Canvas& canvas, IRenderer& renderer) override;
 };
 
 } // namespace Aello::GUI

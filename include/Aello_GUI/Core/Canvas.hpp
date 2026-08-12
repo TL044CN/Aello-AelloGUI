@@ -54,6 +54,39 @@ private:
     ///        init()'s own doc comment on why there is exactly one, for the whole Canvas
     std::unique_ptr<ITexture> mGlyphAtlasTexture;
 
+    /// @brief Offscreen-pass-compatible twins of mSolidPipeline/mTextPipeline, used only
+    ///        while capturing a Window's appearance for drag-freeze (see beginCapture())
+    /// @details A Vulkan pipeline is bound to whichever render pass it was built
+    ///          against, so mSolidPipeline/mTextPipeline (built for the main pass)
+    ///          can't draw into an offscreen render target. Built fresh, per capture, in
+    ///          beginCapture() against the actual target being captured into (rather
+    ///          than once at init() against some other placeholder target and reused
+    ///          across every later target) - deliberately not relying on Vulkan render
+    ///          pass *compatibility* rules to reuse a pipeline across two independently
+    ///          created VulkanColorRenderTarget instances, which is unverified here and
+    ///          not worth the risk for a once-per-drag (not once-per-frame) cost.
+    ///
+    ///          MUST use a distinct PipelineDesc hash from mSolidPipelineDesc/
+    ///          mTextPipelineDesc (see beginCapture()'s .withCullMode(CullMode::None) -
+    ///          without it these would hash identically, same shaders/flags, and
+    ///          silently collide in IRenderer::mPipelines, which keys purely by
+    ///          PipelineDesc::hash() with no render-pass awareness). Keep this in mind
+    ///          if mSolidPipelineDesc/mTextPipelineDesc ever start setting a cull mode
+    ///          of their own - it would re-collide with these.
+    PipelineDesc mOffscreenSolidPipelineDesc;
+    std::shared_ptr<IPipeline> mOffscreenSolidPipeline;
+    PipelineDesc mOffscreenTextPipelineDesc;
+    std::shared_ptr<IPipeline> mOffscreenTextPipeline;
+
+    /// @brief Pipeline a Window's drag-freeze quad is drawn with - samples an arbitrary
+    ///        captured texture (see Window::performFreezeCapture()) rather than a fixed
+    ///        glyph atlas or push-constant color
+    PipelineDesc mDragQuadPipelineDesc;
+    std::shared_ptr<IPipeline> mDragQuadPipeline;
+
+    /// @brief True between beginCapture()/endCapture() - see getSolidPipeline()/getTextPipeline()
+    bool mCapturing = false;
+
 public:
     /// @brief Load Aello_GUI's bundled chrome shaders, create this canvas's pipelines,
     ///        and bind `defaultFont`'s glyph atlas into the shared text pipeline
@@ -80,6 +113,21 @@ public:
     /// @param defaultFont The font every widget drawn through this canvas renders text
     ///                     with - must outlive this canvas
     void init(IRenderer& renderer, uint32_t windowWidth, uint32_t windowHeight, const IFontAsset& defaultFont);
+
+    /// @brief Get the main window's width, in pixels, this canvas's NDC conversion is
+    ///        fixed against (see init())
+    /// @details Needed by Window::performFreezeCapture() to size its capture render
+    ///          target to match this canvas's own NDC space exactly (see that method's
+    ///          own doc comment on why a differently-sized capture target would put
+    ///          every widget's already-baked NDC geometry in the wrong place).
+    uint32_t getWindowWidth() const {
+        return mWindowWidth;
+    }
+
+    /// @brief Get the main window's height, in pixels - see getWindowWidth()
+    uint32_t getWindowHeight() const {
+        return mWindowHeight;
+    }
 
     /// @brief Convert a pixel-space point to Vulkan NDC (+X right, +Y down)
     /// @details Used for any pixel-space position - a quad's center (makeRect()) as much
@@ -122,17 +170,58 @@ public:
     /// @return The string's total advance width, in pixels
     static float measureTextWidth(const IFontAsset& font, std::string_view text);
 
-    /// @brief Get the shared pipeline solid-colored widget chrome (panel/window
-    ///        backgrounds, borders, sliders' tracks, etc.) draws with
+    /// @brief Get the pipeline solid-colored widget chrome (panel/window backgrounds,
+    ///        borders, sliders' tracks, etc.) draws with
+    /// @details Returns the offscreen twin while beginCapture()/endCapture() is active
+    ///          (see mOffscreenSolidPipeline's own doc comment) - transparent to every
+    ///          widget's onPaint(), which always calls this same accessor regardless of
+    ///          whether it's painting into the main pass or a Window's capture pass.
     /// @return The solid-color pipeline
     IPipeline& getSolidPipeline() const {
-        return *mSolidPipeline;
+        return mCapturing ? *mOffscreenSolidPipeline : *mSolidPipeline;
     }
 
-    /// @brief Get the shared pipeline widget labels/text input draw with
+    /// @brief Get the pipeline widget labels/text input draw with
+    /// @details Returns the offscreen twin while beginCapture()/endCapture() is active -
+    ///          see getSolidPipeline()'s own doc comment.
     /// @return The text pipeline
     IPipeline& getTextPipeline() const {
-        return *mTextPipeline;
+        return mCapturing ? *mOffscreenTextPipeline : *mTextPipeline;
+    }
+
+    /// @brief Get the pipeline a Window's drag-freeze quad is drawn with
+    /// @return The drag-quad pipeline
+    IPipeline& getDragQuadPipeline() const {
+        return *mDragQuadPipeline;
+    }
+
+    /// @brief Build fresh offscreen twins of the solid/text pipelines against `target`,
+    ///        and switch getSolidPipeline()/getTextPipeline() to return them, for the
+    ///        duration of a Window's appearance-capture pass
+    /// @details Call immediately before painting into an offscreen pass targeting
+    ///          `target` (see Window::performFreezeCapture(), and
+    ///          IRenderer::beginOffscreenPass()), and endCapture() immediately after -
+    ///          every widget's onPaint() calls getSolidPipeline()/getTextPipeline()
+    ///          itself, so nothing else needs to change for a normal onPaint() call to
+    ///          render correctly into an offscreen target instead of the main pass.
+    /// @param renderer The renderer to create the offscreen pipelines against
+    /// @param target The offscreen render target about to be painted into
+    void beginCapture(IRenderer& renderer, IRenderTarget& target);
+
+    /// @brief Switch getSolidPipeline()/getTextPipeline() back to their main-pass
+    ///        pipelines, and release the offscreen twins built by beginCapture()
+    void endCapture();
+
+    /// @brief Build (but do not onInit()) a drag-freeze quad for a pixel-space rect
+    /// @param rectPx The rect, in pixel space, the quad should initially cover
+    /// @param uvRect The region of the bound capture texture to sample - see
+    ///               Window::performFreezeCapture()'s own doc comment on why this is a
+    ///               sub-rect of a full-window-sized capture, not the whole texture
+    /// @return The built quad, drawn with getDragQuadPipeline() - bind it, set its
+    ///         "offsetNdc" push constant, then call its onRender()
+    std::unique_ptr<RScreenQuad> makeDragQuad(const Rect& rectPx, const UVRect& uvRect = UVRect::identity()) const {
+        return std::make_unique<RScreenQuad>(mDragQuadPipelineDesc, toNdcPoint(rectPx.center()), toNdcSize(rectPx.size),
+                                             uvRect);
     }
 };
 

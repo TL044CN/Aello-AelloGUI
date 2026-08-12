@@ -12,8 +12,10 @@
 #include "Aello_GUI/Containers/Window.hpp"
 #include "Aello_GUI/Core/Canvas.hpp"
 
+#include <Aello/Core/Logger.hpp>
 #include <Aello/Renderer/IPipeline.hpp>
 #include <Aello/Renderer/IRenderer.hpp>
+#include <Aello/Renderer/IRenderTarget.hpp>
 
 #include <GLFW/glfw3.h>
 
@@ -72,11 +74,65 @@ void Window::onAttach(Canvas& canvas, IRenderer& renderer) {
 }
 
 void Window::onUpdate(float deltaTime) {
+    if (mFrozen) {
+        if (mHasPendingDragMove) {
+            mDragQuadOffsetPx = mPendingDragPosition - mRect.position;
+            mHasPendingDragMove = false;
+        }
+        return; // real subtree is untouched while frozen - see this class's own doc comment
+    }
+
     if (mHasPendingDragMove) {
         translate(mPendingDragPosition - mRect.position);
         mHasPendingDragMove = false;
     }
     Panel::onUpdate(deltaTime);
+}
+
+void Window::performFreezeCapture(Canvas& canvas, IRenderer& renderer) {
+    // Captured at the SAME size as the canvas's own fixed NDC space (the whole app
+    // window), not just this window's own (much smaller) rect - every widget's already-
+    // built vertex geometry has its NDC position baked in via Canvas::toNdcPoint(),
+    // which is a fraction of the FULL window's dimensions. Capturing into a target
+    // sized to only this window's rect would keep that same full-window-relative NDC
+    // data, so it would render into a tiny sliver in one corner of the (much smaller)
+    // capture target instead of filling it - the rest would stay at the transparent
+    // clear color. Capturing at full size keeps every widget's geometry in exactly the
+    // position it would occupy in the main pass; only the drag quad's UV rect (below)
+    // crops down to just this window's own slice of that full capture afterward.
+    uint32_t fullWidth = canvas.getWindowWidth();
+    uint32_t fullHeight = canvas.getWindowHeight();
+
+    // Transparent clear - this window's own background is semi-transparent by default,
+    // and the captured texture gets alpha-blended again over the live scene once it's
+    // sampled by the drag quad, so it must not carry an opaque backdrop of its own.
+    mCaptureRenderTarget = renderer.createColorRenderTarget(fullWidth, fullHeight, glm::vec4(0.0f));
+
+    renderer.beginOffscreenPass(*mCaptureRenderTarget);
+    // Builds fresh offscreen pipeline twins against THIS target and switches
+    // getSolidPipeline()/getTextPipeline() to return them.
+    canvas.beginCapture(renderer, *mCaptureRenderTarget);
+    // mFrozen is still false here - this recurses into the real subtree exactly like a
+    // normal paint, just recording into the offscreen pass instead of the main pass.
+    onPaint(canvas, renderer);
+    canvas.endCapture();
+    renderer.endOffscreenPass();
+
+    UVRect windowRegion;
+    windowRegion.offset = {mRect.position.x / static_cast<float>(fullWidth), mRect.position.y / static_cast<float>(fullHeight)};
+    windowRegion.scale = {mRect.size.x / static_cast<float>(fullWidth), mRect.size.y / static_cast<float>(fullHeight)};
+
+    canvas.getDragQuadPipeline().bindTexture("dragTexture", mCaptureRenderTarget->getTexture());
+    mDragQuad = canvas.makeDragQuad(mRect, windowRegion);
+    mDragQuad->onInit(renderer);
+
+    mDragQuadOffsetPx = glm::vec2(0.0f, 0.0f);
+    mCaptureRequested = false;
+    mFrozen = true;
+
+    AELLO_LOG_INFO("Aello_GUI", "Window drag-freeze captured: target={}x{}, rect=({},{})+({}x{}), uv=({},{})+({}x{})",
+                   fullWidth, fullHeight, mRect.position.x, mRect.position.y, mRect.size.x, mRect.size.y,
+                   windowRegion.offset.x, windowRegion.offset.y, windowRegion.scale.x, windowRegion.scale.y);
 }
 
 void Window::onDetach(IRenderer& renderer) {
@@ -98,6 +154,16 @@ void Window::onDetach(IRenderer& renderer) {
 void Window::onPaint(Canvas& canvas, IRenderer& renderer) {
     if (not isVisible()) return;
 
+    if (mFrozen) {
+        auto& dragPipeline = canvas.getDragQuadPipeline();
+        dragPipeline.bind(renderer);
+        dragPipeline.setPushConstant<glm::vec2>("offsetNdc", canvas.toNdcSize(mDragQuadOffsetPx));
+        dragPipeline.pushConstants();
+        mDragQuad->onRender(dragPipeline);
+        dragPipeline.unbind(renderer);
+        return; // real chrome/content subtree is entirely skipped while frozen
+    }
+
     Panel::onPaint(canvas, renderer);
 
     auto& solidPipeline = canvas.getSolidPipeline();
@@ -111,10 +177,11 @@ void Window::onPaint(Canvas& canvas, IRenderer& renderer) {
     mCloseButtonQuad->onRender(solidPipeline);
     solidPipeline.unbind(renderer);
 
-    // Skipped mid-drag rather than drawn at its last (increasingly stale) position -
-    // see this class's own doc comment. Caught up to the final position once the drag
-    // ends (setRect() rebuilds it as soon as mDragging is false again).
-    if (not mDragging && mTitleText) {
+    // This branch is now only ever reached either fully idle, or exactly once (from
+    // performFreezeCapture()'s call into this same method) - never mid-drag, since a
+    // real drag now paints the mFrozen branch above instead - so mTitleText is never
+    // stale here the way it could be under the old per-frame-translate() scheme.
+    if (mTitleText) {
         auto& textPipeline = canvas.getTextPipeline();
         textPipeline.bind(renderer);
         textPipeline.setPushConstant<glm::vec4>("tint", mTitleTextColor);
@@ -138,6 +205,15 @@ bool Window::onCursorMove(const glm::vec2& pointPx, const CursorEvent& event, II
         // (rather than once per rendered frame) is what turns a drag into a hang.
         mPendingDragPosition = pointPx - mDragOffset;
         mHasPendingDragMove = true;
+        mDragHasMoved = true;
+
+        // Request the freeze-capture on the FIRST actual movement, not on the initial
+        // press (onMouseButton) - a plain click-and-release with no movement in between
+        // should never pay for a capture at all. Guarded on `not mFrozen` so a cursor
+        // move arriving after the capture already happened doesn't re-trigger one: a
+        // second capture while already frozen would photograph the drag quad itself
+        // (onPaint()'s frozen branch) instead of the real subtree.
+        if (not mFrozen) mCaptureRequested = true;
         return true;
     }
 
@@ -161,6 +237,9 @@ bool Window::onMouseButton(const glm::vec2& pointPx, const MouseButtonEvent& eve
         if (getTitleBarRect().contains(pointPx)) {
             mDragging = true;
             mDragOffset = pointPx - mRect.position;
+            mDragHasMoved = false;
+            // mCaptureRequested is NOT set here - see onCursorMove()'s own comment on
+            // why it's only requested once real movement happens, not on press.
             input.captureMouse(this);
             return true;
         }
@@ -177,17 +256,42 @@ bool Window::onMouseButton(const glm::vec2& pointPx, const MouseButtonEvent& eve
             mDragging = false;
             input.releaseMouse();
 
-            // Apply any not-yet-applied pending move now, rather than waiting for the
-            // next onUpdate() - mDragging is already false at this point, so this also
-            // rebuilds the title text at its final position (see setRect()). If no move
-            // is pending (the last onUpdate() tick already applied it, with mDragging
-            // still true then - so setRect() skipped the text rebuild), the rect is
-            // already final but the text isn't - rebuild it explicitly instead of
-            // leaving it stuck at its pre-drag position.
-            if (mHasPendingDragMove) {
+            if (mFrozen) {
+                // mDragHasMoved (not mHasPendingDragMove, which onUpdate() may have
+                // already consumed into mDragQuadOffsetPx and cleared to false) is the
+                // correct "did this drag actually move" check here - see its own doc
+                // comment. Any not-yet-consumed mHasPendingDragMove is folded in too,
+                // so a move that arrived after the last onUpdate() isn't dropped.
+                glm::vec2 offsetPx = mHasPendingDragMove ? mPendingDragPosition - mRect.position : mDragQuadOffsetPx;
+                glm::vec2 finalPosition = mDragHasMoved ? mRect.position + offsetPx : mRect.position;
+                mHasPendingDragMove = false;
+
+                // Resume normal onUpdate()/onPaint() before the real rebuild below, so
+                // translate() below rebuilds the real subtree rather than being skipped.
+                mFrozen = false;
+                translate(finalPosition - mRect.position);
+
+                // Safe to tear down now with no new synchronization: translate() above
+                // is guaranteed to have just hit IPipeline::destroyVertexBuffer()'s
+                // vkQueueWaitIdle at least once (via rebuildQuads()), so no in-flight
+                // command buffer can still be sampling mCaptureRenderTarget's texture.
+                if (mDragQuad && mRenderer) {
+                    mDragQuad->onDestroy(*mRenderer);
+                    mDragQuad.reset();
+                }
+                mCaptureRenderTarget.reset();
+            } else if (mHasPendingDragMove) {
+                // Moved, but released before the capture ever got a chance to run
+                // (e.g. press+move+release all landed within one pollEvents() batch,
+                // faster than a single frame) - apply the move directly, same as
+                // before this feature existed.
                 translate(mPendingDragPosition - mRect.position);
                 mHasPendingDragMove = false;
+                mCaptureRequested = false;
             } else {
+                // A plain click, or a drag that moved and got frozen but the capture
+                // was requested and immediately superseded - nothing to move.
+                mCaptureRequested = false;
                 rebuildTitleText();
             }
             return true;
