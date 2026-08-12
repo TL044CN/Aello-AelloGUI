@@ -27,12 +27,14 @@ namespace Aello::GUI {
 
 class Canvas;
 
-/// @brief A push button: a solid background quad (tinted by hover/pressed state) with a
+/// @brief A push button: a solid background quad (tinted by hover/pressed
+/// state) with a
 ///        centered text label
-/// @details Uses IInputContext::captureMouse() on press so a fast drag off the button
-///          before releasing is tracked correctly (see onMouseButton()) - the click only
-///          commits if the release lands back inside the button, standard push-button
-///          behavior.
+/// @details Uses IInputContext::captureMouse() on press so a fast drag off the
+/// button
+///          before releasing is tracked correctly (see onMouseButton()) - the
+///          click only commits if the release lands back inside the button,
+///          standard push-button behavior.
 class Button : public IWidget {
 private:
     std::shared_ptr<IFontAsset> mFont;
@@ -51,12 +53,15 @@ private:
 
     std::function<void()> mOnClick;
 
-    /// @brief Captured in onAttach() - needed by setRect() to rebuild this button's
-    ///        quad/label if moved after it's already attached (see Window::translate())
+    /// @brief Captured in onAttach() - needed by setRect() to rebuild this
+    /// button's
+    ///        quad/label if moved after it's already attached (see
+    ///        Window::translate())
     Canvas* mCanvas = nullptr;
     IRenderer* mRenderer = nullptr;
 
-    /// @brief (Re)build the background quad and label text at this button's current
+    /// @brief (Re)build the background quad and label text at this button's
+    /// current
     ///        rect - shared by onAttach() and setRect()
     void rebuild();
 
@@ -81,24 +86,35 @@ public:
         mOnClick = std::move(callback);
     }
 
+    /// @brief Change this button's label text, rebuilding it if already attached
+    /// @details No-op if `label` is unchanged - safe to call every frame with a
+    ///          recomputed value (e.g. a toggle button whose text tracks external
+    ///          state)
+    /// @param label The new label text
+    void setLabel(std::string label);
+
     glm::vec2 getMinSize() const override;
 
-    /// @brief Reposition this button, rebuilding its quad/label if already attached
+    /// @brief Reposition this button, rebuilding its quad/label if already
+    /// attached
     void setRect(const Rect& rect) override;
 
-    /// @brief Build this button's background quad and label text at its current rect
+    /// @brief Build this button's background quad and label text at its current
+    /// rect
     void onAttach(Canvas& canvas, IRenderer& renderer) override;
 
     /// @brief Destroy this button's background quad and label text
     void onDetach(IRenderer& renderer) override;
 
-    /// @brief Draw this button's background (tinted by hover/pressed state) and label
+    /// @brief Draw this button's background (tinted by hover/pressed state) and
+    /// label
     void onPaint(Canvas& canvas, IRenderer& renderer) override;
 
     /// @brief Track whether the cursor is currently hovering this button
     bool onCursorMove(const glm::vec2& pointPx, const CursorEvent& event, IInputContext& input) override;
 
-    /// @brief Press-and-capture on press; commit the click on release only if still inside
+    /// @brief Press-and-capture on press; commit the click on release only if
+    /// still inside
     bool onMouseButton(const glm::vec2& pointPx, const MouseButtonEvent& event, IInputContext& input) override;
 };
 
