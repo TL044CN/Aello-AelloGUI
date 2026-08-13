@@ -7,8 +7,8 @@
 
 /**
  * @mainpage Aello_GUI: Retained-Mode GUI Addon
- * **Aello_GUI** is a retained-mode GUI toolkit (windows, sizers, buttons, text input,
- * sliders, dropdowns, colour pickers, ...) built entirely on top of the
+ * **Aello_GUI** is a retained-mode GUI toolkit (windows, popups, panels, sizers, buttons,
+ * checkboxes, labels, text/number input, sliders, scrollbars, ...) built entirely on top of the
  * [Aello](https://gitlab.shodan.fyi:223/TL044CN/Aello) engine's existing public API - a
  * dedicated addon library, not a part of the engine itself. Everything it draws is built
  * from Aello primitives already documented in Aello's own guides (Aello::RScreenQuad,
