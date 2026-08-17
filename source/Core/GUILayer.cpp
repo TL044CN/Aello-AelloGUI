@@ -11,6 +11,8 @@
 
 #include "Aello_GUI/Core/GUILayer.hpp"
 
+#include <Aello/Event/WindowResizeEvent.hpp>
+
 #include <GLFW/glfw3.h>
 
 #include <algorithm>
@@ -129,6 +131,23 @@ bool GUILayer::onKeyboard(const Aello::KeyboardEvent& event) {
 bool GUILayer::onChar(const Aello::CharEvent& event) {
     if (not mFocusedWidget || not mFocusedWidget->isVisible()) return false;
     return mFocusedWidget->onChar(event);
+}
+
+bool GUILayer::onWindowResize(const Aello::WindowResizeEvent& event) {
+    auto [width, height] = event.getNewDimensions();
+    mWindowWidth = static_cast<uint32_t>(width);
+    mWindowHeight = static_cast<uint32_t>(height);
+    mCanvas.resize(mWindowWidth, mWindowHeight);
+
+    // Every widget's already-built GPU geometry was baked against the old
+    // pixel<->NDC conversion - translate({0,0}) forces setRect() to re-run (and
+    // recurses into every descendant) without actually moving anything, which is
+    // exactly "rebuild against the now-current Canvas conversion" - see
+    // IWidget::setRect()'s own doc comment.
+    for (auto& root : mRoots)
+        root->translate(glm::vec2(0.0f));
+
+    return false;
 }
 
 void GUILayer::captureMouse(IWidget* widget) {

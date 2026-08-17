@@ -160,6 +160,15 @@ public:
     /// no-op
     bool onChar(const Aello::CharEvent& event) override;
 
+    /// @brief Update canvas dimensions and rebuild all widgets' GPU geometry
+    /// @details Never consumes (always returns false) - unlike the input hooks above,
+    ///          a resize is a broadcast every GUILayer (and whatever's beneath them,
+    ///          e.g. a camera-aspect-updating scene layer) needs to see, not a
+    ///          first-consumer-wins event; see Aello::Application::onEvent's dispatch
+    ///          for why returning true here would silently stop other layers from
+    ///          hearing about the same resize.
+    bool onWindowResize(const Aello::WindowResizeEvent& event) override;
+
     /// @copydoc IInputContext::captureMouse
     void captureMouse(IWidget* widget) override;
 
