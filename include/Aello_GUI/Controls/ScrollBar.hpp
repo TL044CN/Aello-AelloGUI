@@ -12,6 +12,7 @@
 #pragma once
 
 #include "Aello_GUI/Core/IWidget.hpp"
+#include "Aello_GUI/Layout/BoxSizer.hpp" // for Orientation
 
 #include <Aello/Renderer/Renderables/ScreenQuadRenderable.hpp>
 
@@ -24,8 +25,8 @@ namespace Aello::GUI {
 
 class Canvas;
 
-/// @brief A vertical scrollbar: a track quad spanning this widget's whole rect,
-/// plus a
+/// @brief A vertical or horizontal scrollbar: a track quad spanning this
+/// widget's whole rect, plus a
 ///        draggable thumb quad sized by the visible fraction of content and
 ///        positioned by the current scroll position
 /// @details Aello_GUI has no clip/viewport widget (see Window's own
@@ -43,10 +44,21 @@ class Canvas;
 ///          its own doc comment), so rebuilding the thumb's quad on every raw
 ///          mouse-move message during a fast drag would stutter exactly the way
 ///          an un-throttled window drag once did.
+///
+///          The thumb's size/position/drag math all runs along whichever axis
+///          `mOrientation` names ("main axis") - the cross axis always just
+///          fills this widget's own rect. The thumb's main-axis size is
+///          floor-clamped to kMinThumbSizePx but also ceiling-clamped to the
+///          track's own main-axis size (via sequential max-then-min, not
+///          std::clamp, since a track thinner than kMinThumbSizePx - e.g. a
+///          horizontal bar given a short rect - would otherwise violate
+///          std::clamp's lo<=hi precondition).
 class ScrollBar : public IWidget {
 private:
     static constexpr float kMinThumbSizePx = 20.0f;
     static constexpr float kWheelStepFraction = 0.08f; ///< Position change per wheel notch
+
+    Orientation mOrientation;
 
     glm::vec4 mTrackColor{0.15f, 0.15f, 0.18f, 1.0f};
     glm::vec4 mThumbColor{0.4f, 0.4f, 0.48f, 1.0f};
@@ -102,9 +114,12 @@ private:
 
 public:
     /// @brief Construct a scrollbar
+    /// @param orientation Which axis the thumb moves/sizes along - Vertical
+    ///                    (default) for a right-docked scrollbar, Horizontal
+    ///                    for a bottom-docked one
     /// @param visibleFraction The initial visible fraction (see
     /// setVisibleFraction())
-    explicit ScrollBar(float visibleFraction = 1.0f);
+    explicit ScrollBar(Orientation orientation = Orientation::Vertical, float visibleFraction = 1.0f);
 
     /// @brief Set the thumb's size as a fraction of the track (visibleItems /
     /// totalItems)

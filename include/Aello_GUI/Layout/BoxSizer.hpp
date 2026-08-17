@@ -50,6 +50,11 @@ public:
 
     void add(IWidget* widget, float proportion = 0.0f, float borderPx = 0.0f) override;
     void layout(const Rect& availableRect) override;
+
+    /// @brief Sum of every proportion-0 item's own getMinSize() (main axis)
+    ///        plus every item's border - proportion>0 items contribute only
+    ///        their border, since they stretch to fill whatever's left over
+    float computeMinMainSize() const override;
 };
 
 } // namespace Aello::GUI

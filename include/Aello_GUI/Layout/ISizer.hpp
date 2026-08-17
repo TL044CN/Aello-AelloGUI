@@ -47,6 +47,17 @@ public:
     /// @brief Compute and apply every registered item's Rect within the given space
     /// @param availableRect The space to lay out within
     virtual void layout(const Rect& availableRect) = 0;
+
+    /// @brief The minimum main-axis size this sizer's current items need, so
+    ///        a container can size itself to fit before layout() ever runs
+    ///        instead of guessing a fixed size and letting content overflow it
+    /// @details Default: 0 (no minimum) - correct for a sizer like GridSizer,
+    ///          which always divides whatever space it's given rather than
+    ///          accumulating a required size from its items.
+    /// @return The minimum required main-axis size, in pixels
+    virtual float computeMinMainSize() const {
+        return 0.0f;
+    }
 };
 
 } // namespace Aello::GUI

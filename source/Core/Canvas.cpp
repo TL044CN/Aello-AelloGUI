@@ -56,8 +56,7 @@ void Canvas::init(IRenderer& renderer, uint32_t windowWidth, uint32_t windowHeig
     // Drag-freeze quad pipeline - see Canvas.hpp's own doc comment. Texture bound later,
     // per-drag, by Window::performFreezeCapture() (there's nothing to sample yet).
     auto dragQuadVertexShader = renderer.loadShader(IShader::Stage::Vertex, "shaders/aello_gui_drag_quad_vert.spv");
-    auto dragQuadFragmentShader =
-        renderer.loadShader(IShader::Stage::Fragment, "shaders/aello_gui_drag_quad_frag.spv");
+    auto dragQuadFragmentShader = renderer.loadShader(IShader::Stage::Fragment, "shaders/aello_gui_drag_quad_frag.spv");
     mDragQuadPipelineDesc = PipelineDesc{}
                                 .withShader(dragQuadVertexShader)
                                 .withShader(dragQuadFragmentShader)
@@ -65,6 +64,18 @@ void Canvas::init(IRenderer& renderer, uint32_t windowWidth, uint32_t windowHeig
                                 .withDepthTest(false)
                                 .withDepthWrite(false);
     mDragQuadPipeline = renderer.createPipeline(mDragQuadPipelineDesc);
+}
+
+std::shared_ptr<IPipeline> Canvas::createTexturePreviewPipeline(IRenderer& renderer) const {
+    auto vertexShader = renderer.loadShader(IShader::Stage::Vertex, "shaders/aello_gui_screen_quad_vert.spv");
+    auto fragmentShader = renderer.loadShader(IShader::Stage::Fragment, "shaders/aello_gui_drag_quad_frag.spv");
+    PipelineDesc desc = PipelineDesc{}
+                            .withShader(vertexShader)
+                            .withShader(fragmentShader)
+                            .withBlendMode(BlendMode::Alpha)
+                            .withDepthTest(false)
+                            .withDepthWrite(false);
+    return renderer.createPipeline(desc);
 }
 
 void Canvas::beginCapture(IRenderer& renderer, IRenderTarget& target) {

@@ -21,13 +21,23 @@
 
 namespace Aello::GUI {
 
-ScrollBar::ScrollBar(float visibleFraction) : mVisibleFraction(std::clamp(visibleFraction, 0.0f, 1.0f)) {}
+ScrollBar::ScrollBar(Orientation orientation, float visibleFraction)
+    : mOrientation(orientation), mVisibleFraction(std::clamp(visibleFraction, 0.0f, 1.0f)) {}
 
 Rect ScrollBar::getThumbRect() const {
-    float thumbHeight = std::clamp(mRect.size.y * mVisibleFraction, kMinThumbSizePx, mRect.size.y);
-    float travel = mRect.size.y - thumbHeight;
-    float top = mRect.position.y + mPosition * travel;
-    return Rect{glm::vec2(mRect.position.x, top), glm::vec2(mRect.size.x, thumbHeight)};
+    bool horizontal = mOrientation == Orientation::Horizontal;
+    float trackMain = horizontal ? mRect.size.x : mRect.size.y;
+    // Sequential max-then-min, not std::clamp - see this class's own doc comment
+    // on why (a track thinner than kMinThumbSizePx would violate std::clamp's
+    // lo<=hi precondition).
+    float thumbMain = std::min(std::max(trackMain * mVisibleFraction, kMinThumbSizePx), trackMain);
+    float travel = trackMain - thumbMain;
+    float mainOrigin = (horizontal ? mRect.position.x : mRect.position.y) + mPosition * travel;
+
+    if (horizontal) {
+        return Rect{glm::vec2(mainOrigin, mRect.position.y), glm::vec2(thumbMain, mRect.size.y)};
+    }
+    return Rect{glm::vec2(mRect.position.x, mainOrigin), glm::vec2(mRect.size.x, thumbMain)};
 }
 
 void ScrollBar::rebuildTrack() {
@@ -129,10 +139,16 @@ bool ScrollBar::onCursorMove(const glm::vec2& pointPx, const CursorEvent& event,
         return false;
     }
 
+    bool horizontal = mOrientation == Orientation::Horizontal;
     if (mDragging) {
-        float travel = mRect.size.y - getThumbRect().size.y;
-        float newTop = pointPx.y - mDragGrabOffsetPx;
-        float fraction = travel > 0.0f ? (newTop - mRect.position.y) / travel : 0.0f;
+        Rect thumbRect = getThumbRect();
+        float trackMain = horizontal ? mRect.size.x : mRect.size.y;
+        float thumbMain = horizontal ? thumbRect.size.x : thumbRect.size.y;
+        float travel = trackMain - thumbMain;
+        float trackOrigin = horizontal ? mRect.position.x : mRect.position.y;
+        float pointMain = horizontal ? pointPx.x : pointPx.y;
+        float newMain = pointMain - mDragGrabOffsetPx;
+        float fraction = travel > 0.0f ? (newMain - trackOrigin) / travel : 0.0f;
         mPendingPosition = std::clamp(fraction, 0.0f, 1.0f);
         mHasPendingPosition = true;
         return true;
@@ -146,13 +162,16 @@ bool ScrollBar::onMouseButton(const glm::vec2& pointPx, const MouseButtonEvent& 
     if (not isVisible() || not isEnabled()) return false;
     if (event.getButton() != GLFW_MOUSE_BUTTON_LEFT) return false;
 
+    bool horizontal = mOrientation == Orientation::Horizontal;
     if (event.getAction() == GLFW_PRESS) {
         if (not mRect.contains(pointPx)) return false;
 
         Rect thumbRect = getThumbRect();
         if (thumbRect.contains(pointPx)) {
             mDragging = true;
-            mDragGrabOffsetPx = pointPx.y - thumbRect.position.y;
+            float pointMain = horizontal ? pointPx.x : pointPx.y;
+            float thumbOrigin = horizontal ? thumbRect.position.x : thumbRect.position.y;
+            mDragGrabOffsetPx = pointMain - thumbOrigin;
             input.captureMouse(this);
             return true;
         }
@@ -160,7 +179,9 @@ bool ScrollBar::onMouseButton(const glm::vec2& pointPx, const MouseButtonEvent& 
         // Track click outside the thumb - page one visible-fraction toward the
         // click, same discrete "single action, not a drag" shape as any other
         // button press.
-        float direction = pointPx.y < thumbRect.position.y ? -1.0f : 1.0f;
+        float pointMain = horizontal ? pointPx.x : pointPx.y;
+        float thumbOrigin = horizontal ? thumbRect.position.x : thumbRect.position.y;
+        float direction = pointMain < thumbOrigin ? -1.0f : 1.0f;
         applyPosition(mPosition + direction * mVisibleFraction);
         return true;
     }

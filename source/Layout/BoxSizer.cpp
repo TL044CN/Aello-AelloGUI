@@ -73,4 +73,17 @@ void BoxSizer::layout(const Rect& availableRect) {
     }
 }
 
+float BoxSizer::computeMinMainSize() const {
+    bool horizontal = mOrientation == Orientation::Horizontal;
+    float total = 0.0f;
+    for (const auto& item : mItems) {
+        total += 2.0f * item.borderPx;
+        if (item.proportion <= 0.0f) {
+            glm::vec2 minSize = item.widget->getMinSize();
+            total += horizontal ? minSize.x : minSize.y;
+        }
+    }
+    return total;
+}
+
 } // namespace Aello::GUI

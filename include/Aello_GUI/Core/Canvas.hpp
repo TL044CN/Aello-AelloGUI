@@ -244,6 +244,21 @@ public:
         return *mDragQuadPipeline;
     }
 
+    /// @brief Whether beginCapture()/endCapture() is currently active
+    /// @details A widget that draws through getSolidPipeline()/getTextPipeline()
+    ///          needs nothing extra - those already switch automatically. A
+    ///          widget with its OWN separately-held pipeline (e.g. a debug
+    ///          texture preview, built once against the main pass only) must
+    ///          check this itself and skip drawing while true, since its
+    ///          pipeline's render pass won't match whatever offscreen target
+    ///          is currently being captured into - see
+    ///          Aello_GUI/Debug/TexturePreviewWidget.cpp for the concrete case
+    ///          this was added for.
+    /// @return True between beginCapture() and endCapture()
+    bool isCapturing() const {
+        return mCapturing;
+    }
+
     /// @brief Build fresh offscreen twins of the solid/text pipelines against
     /// `target`,
     ///        and switch getSolidPipeline()/getTextPipeline() to return them, for
@@ -277,6 +292,23 @@ public:
         return std::make_unique<RScreenQuad>(mDragQuadPipelineDesc, toNdcPoint(rectPx.center()), toNdcSize(rectPx.size),
                                              uvRect);
     }
+
+    /// @brief Create a fresh, independent pipeline for drawing one arbitrary
+    ///        texture as a screen-space quad (e.g. a debug asset-preview
+    ///        thumbnail)
+    /// @details Reuses the same shader pair as the drag-freeze quad
+    ///          (aello_gui_screen_quad_vert + aello_gui_drag_quad_frag, whose
+    ///          fragment stage is already just "sample one arbitrary bound
+    ///          texture", no drag-specific logic) rather than compiling new
+    ///          HLSL - but unlike getDragQuadPipeline(), returns a genuinely
+    ///          new IRenderer::createPipeline() instance every call, so
+    ///          several previews sampling different textures can coexist
+    ///          without aliasing (see RScreenQuad's resolved-pipeline
+    ///          constructor). Bind the caller's texture into the "dragTexture"
+    ///          slot (the frag shader's own binding name).
+    /// @param renderer The renderer to create the pipeline against
+    /// @return A new, independent pipeline instance
+    std::shared_ptr<IPipeline> createTexturePreviewPipeline(IRenderer& renderer) const;
 };
 
 } // namespace Aello::GUI
