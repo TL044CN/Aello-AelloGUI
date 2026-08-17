@@ -48,6 +48,19 @@ void GUILayer::onRender(Aello::IRenderer& renderer) {
 }
 
 void GUILayer::onUpdate(float deltaTime, Aello::IRenderer& renderer) {
+    if (mResizePending) {
+        mResizePending = false;
+        mCanvas.resize(mWindowWidth, mWindowHeight);
+
+        // Every widget's already-built GPU geometry was baked against the old
+        // pixel<->NDC conversion - translate({0,0}) forces setRect() to re-run (and
+        // recurses into every descendant) without actually moving anything, which is
+        // exactly "rebuild against the now-current Canvas conversion" - see
+        // IWidget::setRect()'s own doc comment.
+        for (auto& root : mRoots)
+            root->translate(glm::vec2(0.0f));
+    }
+
     for (auto& root : mRoots)
         root->onUpdate(deltaTime);
 }
@@ -134,19 +147,13 @@ bool GUILayer::onChar(const Aello::CharEvent& event) {
 }
 
 bool GUILayer::onWindowResize(const Aello::WindowResizeEvent& event) {
+    // Deliberately cheap - a live border-drag can fire this many times per second;
+    // the actual Canvas/widget rebuild is deferred to onUpdate() - see
+    // mResizePending's own doc comment.
     auto [width, height] = event.getNewDimensions();
     mWindowWidth = static_cast<uint32_t>(width);
     mWindowHeight = static_cast<uint32_t>(height);
-    mCanvas.resize(mWindowWidth, mWindowHeight);
-
-    // Every widget's already-built GPU geometry was baked against the old
-    // pixel<->NDC conversion - translate({0,0}) forces setRect() to re-run (and
-    // recurses into every descendant) without actually moving anything, which is
-    // exactly "rebuild against the now-current Canvas conversion" - see
-    // IWidget::setRect()'s own doc comment.
-    for (auto& root : mRoots)
-        root->translate(glm::vec2(0.0f));
-
+    mResizePending = true;
     return false;
 }
 

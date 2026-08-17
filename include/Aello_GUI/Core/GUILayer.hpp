@@ -61,6 +61,15 @@ private:
     uint32_t mWindowWidth;
     uint32_t mWindowHeight;
 
+    /// @brief Set by onWindowResize(), consumed (and cleared) at the top of the next
+    ///        onUpdate()
+    /// @details A live border-drag can fire many resize events per second - rebuilding
+    ///          every widget's GPU geometry synchronously inside each one would churn
+    ///          GPU resources far faster than the frame loop can keep up with,
+    ///          appearing to hang for the whole drag. Deferring to once per rendered
+    ///          frame mirrors VulkanRenderer's own mFramebufferResized coalescing.
+    bool mResizePending = false;
+
     /// @brief The font every widget in this layer's tree renders text with - see
     ///        Canvas::init()'s own doc comment on why this is a single,
     ///        layer-wide font
@@ -135,7 +144,8 @@ public:
     ///          first requested the capture.
     void onShadowPass(Aello::IRenderer& renderer) override;
 
-    /// @brief Update every widget (e.g. caret blink timers)
+    /// @brief Apply any pending resize (see mResizePending), then update every widget
+    ///        (e.g. caret blink timers)
     void onUpdate(float deltaTime, Aello::IRenderer& renderer) override;
 
     /// @brief Cache the cursor position and dispatch to the widget tree (or the
@@ -160,9 +170,11 @@ public:
     /// no-op
     bool onChar(const Aello::CharEvent& event) override;
 
-    /// @brief Update canvas dimensions and rebuild all widgets' GPU geometry
-    /// @details Never consumes (always returns false) - unlike the input hooks above,
-    ///          a resize is a broadcast every GUILayer (and whatever's beneath them,
+    /// @brief Record a pending resize, applied at the top of the next onUpdate()
+    /// @details Deliberately cheap - see mResizePending's own doc comment on why the
+    ///          actual Canvas/widget rebuild is deferred rather than done here. Never
+    ///          consumes (always returns false) - unlike the input hooks above, a
+    ///          resize is a broadcast every GUILayer (and whatever's beneath them,
     ///          e.g. a camera-aspect-updating scene layer) needs to see, not a
     ///          first-consumer-wins event; see Aello::Application::onEvent's dispatch
     ///          for why returning true here would silently stop other layers from
