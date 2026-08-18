@@ -82,9 +82,7 @@ public:
     /// @brief Set the callback invoked when this button is clicked (pressed, then
     ///        released with the cursor still inside its bounds)
     /// @param callback The callback to invoke
-    void setOnClick(std::function<void()> callback) {
-        mOnClick = std::move(callback);
-    }
+    void setOnClick(std::function<void()> callback);
 
     /// @brief Change this button's label text, rebuilding it if already attached
     /// @details No-op if `label` is unchanged - safe to call every frame with a

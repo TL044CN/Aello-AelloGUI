@@ -24,39 +24,14 @@
 namespace Aello::GUI {
 
 /// @brief A Panel with a title bar (draggable, titled) and a close button
-/// @details Dragging (press+move on the title bar, away from the close button)
-/// used to
-///          reposition this window's whole subtree every frame via
-///          IWidget::translate(), which recursively rebuilds every descendant's
-///          GPU geometry (Aello::RScreenQuad /Aello::RText
-///          rebuild-on-setRect(), each blocking on GPU idle - see
-///          Aello::IPipeline::destroyVertexBuffer()'s own doc comment) - a
-///          real, visible stutter for any window with more than a couple of
-///          children. Dragging now works very differently:
-///          - **Drag start**: this window requests an offscreen
-///          appearance-capture (see
-///            needsFreezeCapture()/performFreezeCapture()) - the real subtree
-///            is painted ONCE into an offscreen texture, then hidden entirely.
-///          - **While dragging**: onUpdate() only updates mDragQuadOffsetPx (a
-///          push
-///            constant, see aello_gui_drag_quad_vert.hlsl) and onPaint() draws
-///            a single quad sampling that captured texture - no widget's
-///            setRect()/translate() is called, so nothing rebuilds, however
-///            many children this window has.
-///          - **Drag end**: the real subtree is restored with exactly ONE
-///          translate()
-///            call at the final position - the same cost a drag's end already
-///            paid before this change - then the capture texture/quad are torn
-///            down.
-///
-///          Trade-off (explicitly accepted, not a bug): a content child that
-///          changes while this window is frozen (mid-drag) won't visibly update
-///          until the drag ends - the captured texture is static by design. A
-///          window resized while frozen is out of scope (nothing in this
-///          codebase does that today). onCursorMove()'s close-button hover test
-///          also reads the pre-drag mRect for the whole freeze duration rather
-///          than ~1 frame as before - cosmetic only (hover-highlight color),
-///          not worth the extra bookkeeping to fix.
+/// @details While dragging, the real subtree is painted once into an
+///          offscreen texture and hidden (see
+///          needsFreezeCapture()/performFreezeCapture()); a single quad
+///          tracks the cursor by sampling that texture instead of rebuilding
+///          descendant GPU geometry every frame. The real subtree is
+///          restored with one translate() call at drag-end. A content child
+///          that changes while the window is frozen (mid-drag) won't
+///          visibly update until the drag ends.
 class Window : public Panel {
 private:
     static constexpr float kTitleBarHeightPx = 28.0f;
@@ -83,23 +58,14 @@ private:
     glm::vec2 mDragOffset{0.0f, 0.0f};
 
     /// @brief The drag's latest target position, applied (and cleared) once by
-    /// the next
-    ///        onUpdate() - see this class's own doc comment on why this is
-    ///        deferred rather than applied directly from onCursorMove()
+    ///        the next onUpdate()
     glm::vec2 mPendingDragPosition{0.0f, 0.0f};
     bool mHasPendingDragMove = false;
 
     /// @brief Whether the cursor has moved at all since this drag started -
-    /// unlike
-    ///        mHasPendingDragMove (which onUpdate() clears every time it consumes
-    ///        a move, frozen or not), this stays true for the drag's whole
-    ///        remaining duration once set, so onMouseButton's release handler can
-    ///        tell "the window actually moved during this drag" apart from "the
-    ///        last onUpdate() happened to already consume the only move" - using
-    ///        mHasPendingDragMove for that check would wrongly fall back to the
-    ///        window's stale pre-drag mRect.position (which is never itself
-    ///        updated while frozen - see mDragQuadOffsetPx) almost every time,
-    ///        discarding the whole drag.
+    ///        unlike mHasPendingDragMove (cleared by onUpdate() every time it
+    ///        consumes a move), this stays true for the drag's whole
+    ///        remaining duration once set.
     bool mDragHasMoved = false;
 
     bool mClosePressed = false;
@@ -125,8 +91,7 @@ private:
     bool mCaptureRequested = false;
 
     /// @brief True once performFreezeCapture() has run, until drag-end restores
-    /// the
-    ///        real subtree - see this class's own doc comment
+    ///        the real subtree - see this class's own doc comment
     bool mFrozen = false;
 
     std::shared_ptr<IRenderTarget> mCaptureRenderTarget;
@@ -154,13 +119,9 @@ private:
     /// @brief Toggle between minimized (collapsed to just the title bar, every
     ///        content child hidden) and restored (mExpandedRect, every content
     ///        child visible again)
-    /// @details Aello_GUI has no clip/viewport widget (see Panel's own doc
-    ///          comment), so shrinking mRect alone would NOT visually hide
-    ///          content children - they'd keep painting at their already-built
-    ///          absolute positions outside the shrunk background. Explicitly
-    ///          toggling each child's visibility is what actually hides them;
-    ///          the rect change is only what makes the title bar itself the
-    ///          window's whole visible extent.
+    /// @details Explicitly toggles each content child's visibility -
+    ///          Aello_GUI has no clip/viewport widget, so shrinking mRect
+    ///          alone wouldn't hide them.
     void toggleMinimize();
 
 public:
@@ -173,12 +134,9 @@ public:
 
     /// @brief Set the callback invoked when this window's close button is clicked
     /// @param callback The callback to invoke
-    void setOnClose(std::function<void()> callback) {
-        mOnClose = std::move(callback);
-    }
+    void setOnClose(std::function<void()> callback);
 
-    /// @brief Get the area below the title bar - where content children are laid
-    /// out
+    /// @brief Get the area below the title bar - where content children are laid out
     Rect getContentRect() const override;
 
     /// @brief Reposition this window, rebuilding its background/title bar/close
@@ -218,9 +176,7 @@ public:
 
     /// @brief Whether this window wants its appearance captured for drag-freeze
     /// this frame
-    bool needsFreezeCapture() const override {
-        return mCaptureRequested;
-    }
+    bool needsFreezeCapture() const override;
 
     /// @brief Render this window's current subtree once into an offscreen
     /// texture, then

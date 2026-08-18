@@ -24,6 +24,10 @@ Button::Button(std::shared_ptr<IFontAsset> font, std::string label, const glm::v
     : mFont(std::move(font)), mLabel(std::move(label)), mNormalColor(normalColor), mHoverColor(hoverColor),
       mPressedColor(pressedColor), mTextColor(textColor) {}
 
+void Button::setOnClick(std::function<void()> callback) {
+    mOnClick = std::move(callback);
+}
+
 glm::vec2 Button::getMinSize() const {
     constexpr float kHorizontalPaddingPx = 16.0f;
     constexpr float kVerticalPaddingPx = 10.0f;

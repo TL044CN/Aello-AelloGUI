@@ -76,24 +76,18 @@ public:
 
     /// @brief Get the current value
     /// @return The current value
-    double getValue() const {
-        return mValue;
-    }
+    double getValue() const;
 
     /// @brief Set the value programmatically (clamped to [min, max]), refreshing the
     ///        displayed text - does not invoke onChange, mirroring
     ///        Checkbox::setChecked()'s own "direct set doesn't fire the callback" convention
     /// @param value The new value
-    void setValue(double value) {
-        setValueInternal(value, false);
-    }
+    void setValue(double value);
 
     /// @brief Set the callback invoked when the value changes (+/- click, or a valid
     ///        typed value submitted)
     /// @param callback The callback to invoke, given the new value
-    void setOnChange(std::function<void(double)> callback) {
-        mOnChange = std::move(callback);
-    }
+    void setOnChange(std::function<void(double)> callback);
 
     glm::vec2 getMinSize() const override;
 
@@ -104,9 +98,7 @@ public:
     ///        also recursing into them generically - see IWidget::translate()'s own doc
     ///        comment on why a composite widget that lays its own children out from its
     ///        rect (rather than through addChild()+ISizer) must override this
-    void translate(const glm::vec2& deltaPx) override {
-        setRect(Rect{mRect.position + deltaPx, mRect.size});
-    }
+    void translate(const glm::vec2& deltaPx) override;
 };
 
 } // namespace Aello::GUI

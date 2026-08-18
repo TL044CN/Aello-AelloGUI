@@ -75,21 +75,15 @@ public:
 
     /// @brief Get whether this checkbox is currently checked
     /// @return True if checked
-    bool isChecked() const {
-        return mChecked;
-    }
+    bool isChecked() const;
 
     /// @brief Set the checked state directly, without invoking the onToggle callback
     /// @param checked The new checked state
-    void setChecked(bool checked) {
-        mChecked = checked;
-    }
+    void setChecked(bool checked);
 
     /// @brief Set the callback invoked when this checkbox is toggled by a click
     /// @param callback The callback to invoke, given the new checked state
-    void setOnToggle(std::function<void(bool)> callback) {
-        mOnToggle = std::move(callback);
-    }
+    void setOnToggle(std::function<void(bool)> callback);
 
     glm::vec2 getMinSize() const override;
 

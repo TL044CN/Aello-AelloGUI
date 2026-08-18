@@ -30,22 +30,14 @@ namespace Aello::GUI {
 ///        pool" pattern ScrollBar's own doc comment names, written once for
 ///        the F2 debug menu's inspector windows to share
 /// @details `snapshot` returns the full current item list in one call, taken
-///          once per refresh - not split into a separate count + per-index
-///          query, so a source that changes between calls (e.g. Logger
-///          gaining a new entry) can't desync the row count from what each
-///          row then displays. Polling is otherwise cheap: only the visible
-///          rows get displayed regardless of total item count, and
-///          Label::setText()/ScrollBar::setVisibleFraction() already no-op
-///          when the value is unchanged.
+///          once per refresh, so a source that changes between calls (e.g.
+///          Logger gaining a new entry) can't desync the row count from what
+///          each row displays.
 ///
 ///          A row too wide for this view scrolls horizontally (one shared
-///          offset for every visible row, like a spreadsheet) rather than
-///          ever losing text to truncation - the horizontal ScrollBar's
-///          range is derived from the widest currently-visible row, and
-///          still truncates with "..." only past that (i.e. only once
-///          scrolled all the way to a line's own true end and it's still too
-///          long for the view, which shouldn't happen given the range is
-///          sized to it).
+///          offset for every visible row) rather than losing text to
+///          truncation, truncating with "..." only once scrolled to a
+///          line's own true end and it's still too long.
 class DebugListView : public Panel {
 private:
     static constexpr float kRowHeightPx = 18.0f;

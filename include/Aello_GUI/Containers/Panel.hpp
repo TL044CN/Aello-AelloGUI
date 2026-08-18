@@ -29,23 +29,16 @@ class Canvas;
 /// @details The base container every other container (e.g. Window, which is this plus a
 ///          title bar/drag handling) builds on.
 ///
-///          setRect() rebuilds the background quad in place (destroy + recreate, the
-///          same "rebuild, don't mutate" pattern Aello::RText::setText() uses for its own
-///          glyph quads) so a container can still be repositioned/resized after it's
-///          already attached. This does NOT re-run this panel's sizer, though: sizer
-///          layout only happens once, in onAttach(), before children build their own GPU
-///          resources at whatever rect that computed for them - so calling setRect()
-///          directly with a genuinely different SIZE on an already-attached Panel that
-///          has both a sizer AND sizer-managed children moves the panel's own background
-///          but leaves those children exactly where they were (re-running layout() on
-///          every resize, and rebuilding whatever it repositions, is left for whenever a
-///          concrete widget actually needs resizing - nothing does yet, only moving).
+///          setRect() rebuilds the background quad in place, but does NOT
+///          re-run this panel's sizer - sizer layout only happens once, in
+///          onAttach(). Calling setRect() with a different SIZE on an
+///          already-attached Panel with sizer-managed children moves the
+///          panel's own background but leaves those children where they were.
 ///
-///          Pure repositioning (same size, different place - e.g. Window's title-bar
-///          drag) is a different story: see IWidget::translate(), which shifts every
-///          descendant's rect by the same delta and lets each one rebuild itself - since
-///          a plain shift preserves every child's position RELATIVE to this panel, it
-///          needs no sizer re-layout to stay correct, unlike an actual resize would.
+///          Pure repositioning (same size, different place - e.g. Window's
+///          title-bar drag) is different: see IWidget::translate(), which
+///          shifts every descendant's rect by the same delta and needs no
+///          sizer re-layout to stay correct.
 class Panel : public IWidget {
 private:
     glm::vec4 mBackgroundColor;
@@ -81,21 +74,15 @@ public:
     ///          comment) - setting it after this panel has already attached does nothing
     ///          until the next attach.
     /// @param sizer The sizer to use
-    void setSizer(std::unique_ptr<ISizer> sizer) {
-        mSizer = std::move(sizer);
-    }
+    void setSizer(std::unique_ptr<ISizer> sizer);
 
     /// @brief Get this panel's sizer
     /// @return The sizer, or nullptr if none is set
-    ISizer* getSizer() const {
-        return mSizer.get();
-    }
+    ISizer* getSizer() const;
 
     /// @brief Get the panel's background color
     /// @return The background color (RGBA)
-    const glm::vec4& getBackgroundColor() const {
-        return mBackgroundColor;
-    }
+    const glm::vec4& getBackgroundColor() const;
 
     /// @brief Get the area this panel's sizer lays sizer-registered children out
     ///        within, and a caller positioning children manually should treat as
@@ -103,9 +90,7 @@ public:
     /// @details The base implementation is the panel's whole rect; Window overrides this
     ///          to exclude its title bar strip.
     /// @return The content area, in the same absolute pixel space as getRect()
-    virtual Rect getContentRect() const {
-        return mRect;
-    }
+    virtual Rect getContentRect() const;
 
     /// @brief Reposition/resize this panel, rebuilding its background quad if already attached
     void setRect(const Rect& rect) override;

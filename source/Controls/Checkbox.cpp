@@ -25,6 +25,18 @@ Checkbox::Checkbox(std::shared_ptr<IFontAsset> font, std::string label, bool che
     : mFont(std::move(font)), mLabel(std::move(label)), mChecked(checked), mBoxColor(0.25f, 0.25f, 0.3f, 1.0f),
       mHoverColor(0.32f, 0.32f, 0.4f, 1.0f), mCheckColor(0.5f, 0.75f, 0.5f, 1.0f), mTextColor(1.0f) {}
 
+bool Checkbox::isChecked() const {
+    return mChecked;
+}
+
+void Checkbox::setChecked(bool checked) {
+    mChecked = checked;
+}
+
+void Checkbox::setOnToggle(std::function<void(bool)> callback) {
+    mOnToggle = std::move(callback);
+}
+
 glm::vec2 Checkbox::getMinSize() const {
     float width = kBoxSizePx + kLabelGapPx + Canvas::measureTextWidth(*mFont, mLabel);
     float height = std::max(kBoxSizePx, static_cast<float>(mFont->getPixelHeight()));

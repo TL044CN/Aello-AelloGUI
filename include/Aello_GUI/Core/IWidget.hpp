@@ -69,24 +69,15 @@ public:
     ///          "reverse order, first consumer wins" convention for layers.
     /// @param child The child widget to add
     /// @return Non-owning pointer to the added child, for the caller to keep around
-    IWidget* addChild(std::unique_ptr<IWidget> child) {
-        child->mParent = this;
-        IWidget* ptr = child.get();
-        mChildren.push_back(std::move(child));
-        return ptr;
-    }
+    IWidget* addChild(std::unique_ptr<IWidget> child);
 
     /// @brief Get this widget's parent
     /// @return The parent widget, or nullptr if this is a top-level (root) widget
-    IWidget* getParent() const {
-        return mParent;
-    }
+    IWidget* getParent() const;
 
     /// @brief Get this widget's pixel-space bounding rect
     /// @return The bounding rect
-    const Rect& getRect() const {
-        return mRect;
-    }
+    const Rect& getRect() const;
 
     /// @brief Set this widget's pixel-space bounding rect
     /// @details Virtual so a widget owning GPU-side geometry built from its rect (e.g.
@@ -95,9 +86,7 @@ public:
     ///          The base implementation just stores the rect; a plain leaf widget with no
     ///          rect-derived GPU resources of its own never needs to override this.
     /// @param rect The new bounding rect
-    virtual void setRect(const Rect& rect) {
-        mRect = rect;
-    }
+    virtual void setRect(const Rect& rect);
 
     /// @brief Shift this widget's rect by a pixel-space delta, and recursively shift
     ///        every descendant by the same delta
@@ -116,11 +105,7 @@ public:
     ///          once by their parent's own setRect()-driven layout, once more by this
     ///          method recursing into them independently afterward.
     /// @param deltaPx The offset to shift by, in pixels
-    virtual void translate(const glm::vec2& deltaPx) {
-        setRect(Rect{mRect.position + deltaPx, mRect.size});
-        for (auto& child : mChildren)
-            child->translate(deltaPx);
-    }
+    virtual void translate(const glm::vec2& deltaPx);
 
     /// @brief Get this widget's minimum size, for a parent's ISizer to lay out with
     /// @details The base implementation returns the widget's current size, i.e. "however
@@ -128,9 +113,7 @@ public:
     ///          caller-chosen size; a content-driven control (e.g. a future Button that
     ///          sizes itself to its label) would override this instead.
     /// @return The minimum pixel size this widget should be laid out at
-    virtual glm::vec2 getMinSize() const {
-        return mRect.size;
-    }
+    virtual glm::vec2 getMinSize() const;
 
     /// @brief Set whether this widget is visible
     /// @details An invisible widget is skipped by onPaint() and never hit-tests true, but
@@ -138,27 +121,19 @@ public:
     ///          Aello::ILayer::setActive()'s own "still current, just not drawn/hit"
     ///          semantics for an inactive layer.
     /// @param visible Whether this widget should be visible
-    void setVisible(bool visible) {
-        mVisible = visible;
-    }
+    void setVisible(bool visible);
 
     /// @brief Get whether this widget is visible
     /// @return True if visible (the default)
-    bool isVisible() const {
-        return mVisible;
-    }
+    bool isVisible() const;
 
     /// @brief Set whether this widget accepts input
     /// @param enabled Whether this widget should accept input
-    void setEnabled(bool enabled) {
-        mEnabled = enabled;
-    }
+    void setEnabled(bool enabled);
 
     /// @brief Get whether this widget accepts input
     /// @return True if enabled (the default)
-    bool isEnabled() const {
-        return mEnabled;
-    }
+    bool isEnabled() const;
 
     /// @brief Check whether a pixel-space point falls within this widget
     /// @details Overridable for a widget whose interactive area isn't its plain
@@ -166,9 +141,7 @@ public:
     ///          default is a plain Rect::contains() test, gated on visibility.
     /// @param point The point to test, in the same pixel space as getRect()
     /// @return True if the point hits this widget
-    virtual bool hitTest(const glm::vec2& point) const {
-        return mVisible && mRect.contains(point);
-    }
+    virtual bool hitTest(const glm::vec2& point) const;
 
     /// @brief Create this widget's (and every descendant's) GPU-side resources
     /// @param canvas The shared drawing/pipeline resources this widget paints with
@@ -194,9 +167,7 @@ public:
     ///          offscreen pass can actually be recorded (see IRenderer::
     ///          beginOffscreenPass()'s own doc comment on frame-timing constraints).
     /// @return True if performFreezeCapture() should be called this frame
-    virtual bool needsFreezeCapture() const {
-        return false;
-    }
+    virtual bool needsFreezeCapture() const;
 
     /// @brief Perform the offscreen appearance-capture this widget requested via
     ///        needsFreezeCapture()
@@ -206,7 +177,7 @@ public:
     ///          performFreezeCapture() for the concrete implementation.
     /// @param canvas This widget tree's shared drawing/pipeline resources
     /// @param renderer The renderer to record the offscreen pass against
-    virtual void performFreezeCapture(Canvas& canvas, IRenderer& renderer) {}
+    virtual void performFreezeCapture(Canvas& canvas, IRenderer& renderer);
 
     /// @brief Call `visit` for this widget and every descendant currently requesting a
     ///        freeze-capture pass (see needsFreezeCapture())
@@ -214,10 +185,7 @@ public:
     ///          capture requests across the whole tree without IWidget exposing its
     ///          child list publicly.
     /// @param visit Called once per widget currently requesting a capture
-    void forEachCaptureRequest(const std::function<void(IWidget&)>& visit) {
-        if (needsFreezeCapture()) visit(*this);
-        for (auto& child : mChildren) child->forEachCaptureRequest(visit);
-    }
+    void forEachCaptureRequest(const std::function<void(IWidget&)>& visit);
 
     /// @brief Paint this widget (and every descendant), back-to-front
     /// @param canvas The shared drawing/pipeline resources to paint with
@@ -274,18 +242,16 @@ public:
     ///          before calling requestFocus(), so this is advisory for now, not a hard
     ///          gate).
     /// @return True if this widget can hold keyboard focus
-    virtual bool acceptsFocus() const {
-        return false;
-    }
+    virtual bool acceptsFocus() const;
 
     /// @brief Called when this widget gains keyboard focus
     /// @details Default: no-op.
-    virtual void onFocusGained() {}
+    virtual void onFocusGained();
 
     /// @brief Called when this widget loses keyboard focus (something else took it, or
     ///        IInputContext::clearFocus() was called - e.g. a click outside this widget)
     /// @details Default: no-op.
-    virtual void onFocusLost() {}
+    virtual void onFocusLost();
 };
 
 } // namespace Aello::GUI

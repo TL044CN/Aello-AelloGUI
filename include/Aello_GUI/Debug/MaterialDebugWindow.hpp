@@ -13,10 +13,14 @@
 #include "Aello_GUI/Containers/Window.hpp"
 #include "Aello_GUI/Controls/Label.hpp"
 #include "Aello_GUI/Core/PopupWindow.hpp"
+#include "Aello_GUI/Debug/AssetPreviewLayer.hpp"
+#include "Aello_GUI/Debug/DebugPreviewAtlas.hpp"
 #include "Aello_GUI/Debug/PreviewListView.hpp"
 
+#include <Aello/Renderer/IRenderer.hpp>
 #include <Aello/Resource/IFontAsset.hpp>
 #include <Aello/Resource/IMaterialAsset.hpp>
+#include <Aello/Resource/IParticleEmitterAsset.hpp>
 #include <Aello/Resource/ITextureAsset.hpp>
 #include <Aello/Resource/ITextureAtlasAsset.hpp>
 #include <Aello/Resource/ResourceManager.hpp>
@@ -25,19 +29,21 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Aello::GUI {
 
 /// @brief Popup window previewing every loaded IMaterialAsset/ITextureAsset/
-///        ITextureAtlasAsset - a thumbnail sampling each material's
-///        "diffuseTexture" binding (the convention every material in this
-///        codebase uses), each raw texture, and each atlas's whole packed
-///        canvas
-/// @details Fixed, viewport-safe window size regardless of how many assets
-///          are loaded - each section is its own scrollable PreviewListView
-///          rather than the window growing to fit its content (which could
-///          push the title bar/close button off-screen).
+///        ITextureAtlasAsset/IParticleEmitterAsset - a thumbnail sampling each
+///        material's "diffuseTexture" binding (the convention every material in
+///        this codebase uses), each raw texture, each atlas's whole packed
+///        canvas, and each particle emitter's own texture
+/// @details Fixed, viewport-safe window size regardless of how many assets are
+///          loaded - each section is its own scrollable PreviewListView rather
+///          than the window growing to fit its content. Every row across every
+///          section shares ONE packed DebugPreviewAtlas (built once, here, at
+///          construction) rather than one dedicated pipeline+texture per row.
 class MaterialDebugWindow : public PopupWindow {
 private:
     static constexpr glm::vec2 kPreviewSize{40.0f, 40.0f};
@@ -46,50 +52,67 @@ private:
     static constexpr float kMaterialsListHeightPx = 4.0f * (kPreviewSize.y + 8.0f);
     static constexpr float kTexturesListHeightPx = 3.0f * (kPreviewSize.y + 8.0f);
     static constexpr float kAtlasesListHeightPx = 2.0f * (kAtlasPreviewSize.y + 8.0f);
+    static constexpr float kParticlesListHeightPx = 2.0f * (kPreviewSize.y + 8.0f);
     static constexpr float kChromeAllowancePx = 44.0f; ///< Title bar + bottom padding
-    static constexpr glm::vec2 kWindowSize{640.0f, kChromeAllowancePx + 3.0f * kSectionLabelHeightPx +
+    static constexpr glm::vec2 kWindowSize{640.0f, kChromeAllowancePx + 4.0f * kSectionLabelHeightPx +
                                                        kMaterialsListHeightPx + kTexturesListHeightPx +
-                                                       kAtlasesListHeightPx};
+                                                       kAtlasesListHeightPx + kParticlesListHeightPx};
 
-    /// @brief Resolve a material's "diffuseTexture" binding into a preview
-    ///        entry - either a direct file path or an atlas region
-    static PreviewListView::Entry materialEntry(const std::shared_ptr<IMaterialAsset>& material,
-                                                ResourceManager& resourceManager) {
-        PreviewListView::Entry entry;
-        entry.caption = material->getPath().string();
+    /// @brief One row's data, minus its final UVRect - not resolvable until the whole
+    ///        DebugPreviewAtlas has been packed (see this class's constructor)
+    struct PendingRow {
+        std::string atlasKey; ///< Empty if this row has nothing to preview (no atlasKey was
+                              ///< registered) - resolves to UVRect::identity()
+        std::string caption;
+        std::function<void()> onClick;
+    };
 
+    /// @brief Resolve a material's "diffuseTexture" binding into a packable texture plus a
+    ///        dedup key - either the direct file it names, or a cropped copy of the atlas
+    ///        region it references (see ITextureAtlasAsset::extractRegion())
+    /// @return {key, texture} - texture is null (and key empty) if the material declares no
+    ///         diffuseTexture binding
+    static std::pair<std::string, std::shared_ptr<ITextureAsset>>
+    resolveMaterialTexture(const std::shared_ptr<IMaterialAsset>& material, ResourceManager& resourceManager) {
         auto texturePaths = material->getTexturePaths();
         auto atlasRefs = material->getAtlasTextureRefs();
         if (auto it = texturePaths.find("diffuseTexture"); it != texturePaths.end()) {
-            std::string path = it->second;
-            entry.bindFn = [path, &resourceManager](IPipeline& pipeline) {
-                return resourceManager.load<ITextureAsset>(path)->instantiate(pipeline, "dragTexture",
-                                                                              ITexture::Filter::Nearest);
-            };
-        } else if (auto it = atlasRefs.find("diffuseTexture"); it != atlasRefs.end() && it->second.atlas.has_value()) {
+            return {it->second, resourceManager.load<ITextureAsset>(it->second)};
+        }
+        if (auto it = atlasRefs.find("diffuseTexture"); it != atlasRefs.end() && it->second.atlas.has_value()) {
             std::string atlasPath = *it->second.atlas;
             auto atlasAsset = resourceManager.load<ITextureAtlasAsset>(atlasPath);
-            if (it->second.region) entry.uvRect = atlasAsset->getRegion(*it->second.region);
-            entry.bindFn = [atlasPath, &resourceManager](IPipeline& pipeline) {
-                return resourceManager.load<ITextureAtlasAsset>(atlasPath)->instantiate(pipeline, "dragTexture",
-                                                                                        ITexture::Filter::Nearest);
-            };
+            if (it->second.region) {
+                std::string key = atlasPath + "#region:" + *it->second.region;
+                return {key, atlasAsset->extractRegion(*it->second.region)};
+            }
         }
-        return entry;
+        return {std::string(), nullptr};
     }
 
 public:
+    /// @brief Constructs the material/texture/atlas debug window with viewport size and
+    ///        resource references
     /// @param width The main window's width, in pixels
     /// @param height The main window's height, in pixels
     /// @param font Font for this window's own widgets - must outlive this window
     /// @param resourceManager Polled for its loaded assets - must outlive this window
+    /// @param renderer Used to build the shared preview atlas, and passed to
+    ///                 AssetPreviewLayer::previewX() when a row is clicked - must outlive
+    ///                 this window
+    /// @param previewLayer Reconfigured by a row click - must outlive this window
+    /// @param previewPanel AssetPreviewWindow::getRoot() - shown after a row click
+    ///                     reconfigures previewLayer. Pass the raw IWidget*, not
+    ///                     the AssetPreviewWindow wrapper - the wrapper is
+    ///                     typically a short-lived stack variable, but the
+    ///                     widget getRoot() returns is owned by its GUILayer,
+    ///                     which outlives it - must outlive this window
     MaterialDebugWindow(uint32_t width, uint32_t height, std::shared_ptr<IFontAsset> font,
-                        ResourceManager& resourceManager)
+                        ResourceManager& resourceManager, IRenderer& renderer, AssetPreviewLayer& previewLayer,
+                        IWidget* previewPanel)
         : PopupWindow(width, height, font) {
-        // Clamped to never go negative - if this window's fixed size somehow
-        // exceeded the viewport (a very small app window), it would still
-        // start on-screen with its title bar/close button reachable, rather
-        // than centering into negative space above the visible area.
+        // Clamped to never go negative, so this window still starts on-screen
+        // even if its fixed size exceeds a very small viewport.
         glm::vec2 pos(std::max(0.0f, (static_cast<float>(width) - kWindowSize.x) * 0.5f),
                       std::max(0.0f, (static_cast<float>(height) - kWindowSize.y) * 0.5f));
 
@@ -99,6 +122,92 @@ public:
         window->setOnClose([windowPtr]() {
             windowPtr->setVisible(false);
         });
+
+        // --- Phase 1: register every previewable image with the shared atlas, and collect
+        //     each row's caption/click-handler - deferring the row's final UVRect until the
+        //     atlas is actually packed, below.
+        DebugPreviewAtlas debugAtlas;
+        glm::uvec2 previewSizePx(static_cast<uint32_t>(kPreviewSize.x), static_cast<uint32_t>(kPreviewSize.y));
+        glm::uvec2 atlasPreviewSizePx(static_cast<uint32_t>(kAtlasPreviewSize.x),
+                                      static_cast<uint32_t>(kAtlasPreviewSize.y));
+
+        std::vector<PendingRow> materialRows;
+        for (const auto& material : resourceManager.getLoaded<IMaterialAsset>()) {
+            auto [key, texture] = resolveMaterialTexture(material, resourceManager);
+            if (texture) debugAtlas.addSource(key, texture, previewSizePx);
+            materialRows.push_back(
+                PendingRow{key, material->getPath().string(), [material, &renderer, &previewLayer, previewPanel]() {
+                               previewLayer.previewMaterial(renderer, material);
+                               previewLayer.setActive(true);
+                               previewPanel->setVisible(true);
+                           }});
+        }
+
+        std::vector<PendingRow> textureRows;
+        for (const auto& texture : resourceManager.getLoaded<ITextureAsset>()) {
+            std::string key = texture->getPath().string();
+            debugAtlas.addSource(key, texture, previewSizePx);
+            textureRows.push_back(PendingRow{key, key, [texture, &renderer, &previewLayer, previewPanel]() {
+                                                 previewLayer.previewTexture(renderer, [texture](IPipeline& pipeline) {
+                                                     return texture->instantiate(pipeline, "diffuseTexture",
+                                                                                 ITexture::Filter::Nearest);
+                                                 });
+                                                 previewLayer.setActive(true);
+                                                 previewPanel->setVisible(true);
+                                             }});
+        }
+
+        std::vector<PendingRow> atlasRows;
+        for (const auto& atlas : resourceManager.getLoaded<ITextureAtlasAsset>()) {
+            std::string key = atlas->getPath().string() + "#whole";
+            // The atlas's own whole packed canvas, wrapped as a no-disk-backing texture
+            // purely so it can be fed through the same addSource()/packTextures() path as
+            // everything else - see ITextureAsset's in-memory constructor.
+            auto wholeCanvas =
+                std::make_shared<ITextureAsset>(atlas->getWidth(), atlas->getHeight(), ITexture::Format::RGBA8,
+                                                *atlas->getPixels(), resourceManager.getImageDecoders());
+            debugAtlas.addSource(key, wholeCanvas, atlasPreviewSizePx);
+            atlasRows.push_back(
+                PendingRow{key, atlas->getPath().string(), [atlas, &renderer, &previewLayer, previewPanel]() {
+                               previewLayer.previewTexture(renderer, [atlas](IPipeline& pipeline) {
+                                   return atlas->instantiate(pipeline, "diffuseTexture", ITexture::Filter::Nearest);
+                               });
+                               previewLayer.setActive(true);
+                               previewPanel->setVisible(true);
+                           }});
+        }
+
+        std::vector<PendingRow> particleRows;
+        for (const auto& emitter : resourceManager.getLoaded<IParticleEmitterAsset>()) {
+            std::string key;
+            if (auto textureAsset = emitter->getData()->textureAsset) {
+                key = textureAsset->getPath().string();
+                debugAtlas.addSource(key, textureAsset, previewSizePx);
+            }
+            particleRows.push_back(
+                PendingRow{key, emitter->getPath().string(), [emitter, &renderer, &previewLayer, previewPanel]() {
+                               previewLayer.previewParticleEmitter(renderer, emitter);
+                               previewLayer.setActive(true);
+                               previewPanel->setVisible(true);
+                           }});
+        }
+
+        // --- Phase 2: pack, then resolve every row's final UVRect and hand the shared
+        //     pipeline/texture to each section's PreviewListView.
+        DebugPreviewAtlasHandle atlasHandle = debugAtlas.build(renderer);
+
+        auto toEntries = [&](std::vector<PendingRow> rows) {
+            std::vector<PreviewListView::Entry> entries;
+            entries.reserve(rows.size());
+            for (auto& row : rows) {
+                PreviewListView::Entry entry;
+                entry.caption = std::move(row.caption);
+                entry.uvRect = row.atlasKey.empty() ? UVRect::identity() : debugAtlas.getRegion(row.atlasKey);
+                entry.onClick = std::move(row.onClick);
+                entries.push_back(std::move(entry));
+            }
+            return entries;
+        };
 
         Rect content = window->getContentRect();
         float cursorY = content.position.y;
@@ -111,36 +220,15 @@ public:
             cursorY += kSectionLabelHeightPx;
 
             Rect listRect{glm::vec2(content.position.x, cursorY), glm::vec2(content.size.x, listHeight)};
-            window->addChild(std::make_unique<PreviewListView>(mFont, listRect, previewSize, std::move(entries)));
+            window->addChild(
+                std::make_unique<PreviewListView>(mFont, listRect, previewSize, std::move(entries), atlasHandle));
             cursorY += listHeight;
         };
 
-        std::vector<PreviewListView::Entry> materialEntries;
-        for (const auto& material : resourceManager.getLoaded<IMaterialAsset>())
-            materialEntries.push_back(materialEntry(material, resourceManager));
-        addSection("Materials", kMaterialsListHeightPx, kPreviewSize, std::move(materialEntries));
-
-        std::vector<PreviewListView::Entry> textureEntries;
-        for (const auto& texture : resourceManager.getLoaded<ITextureAsset>()) {
-            PreviewListView::Entry entry;
-            entry.caption = texture->getPath().string();
-            entry.bindFn = [texture](IPipeline& pipeline) {
-                return texture->instantiate(pipeline, "dragTexture", ITexture::Filter::Nearest);
-            };
-            textureEntries.push_back(std::move(entry));
-        }
-        addSection("Textures", kTexturesListHeightPx, kPreviewSize, std::move(textureEntries));
-
-        std::vector<PreviewListView::Entry> atlasEntries;
-        for (const auto& atlas : resourceManager.getLoaded<ITextureAtlasAsset>()) {
-            PreviewListView::Entry entry;
-            entry.caption = atlas->getPath().string();
-            entry.bindFn = [atlas](IPipeline& pipeline) {
-                return atlas->instantiate(pipeline, "dragTexture", ITexture::Filter::Nearest);
-            };
-            atlasEntries.push_back(std::move(entry));
-        }
-        addSection("Atlases", kAtlasesListHeightPx, kAtlasPreviewSize, std::move(atlasEntries));
+        addSection("Materials", kMaterialsListHeightPx, kPreviewSize, toEntries(std::move(materialRows)));
+        addSection("Textures", kTexturesListHeightPx, kPreviewSize, toEntries(std::move(textureRows)));
+        addSection("Atlases", kAtlasesListHeightPx, kAtlasPreviewSize, toEntries(std::move(atlasRows)));
+        addSection("Particles", kParticlesListHeightPx, kPreviewSize, toEntries(std::move(particleRows)));
 
         setRoot(std::move(window));
         mRoot->setVisible(false);

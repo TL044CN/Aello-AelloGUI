@@ -15,6 +15,75 @@
 
 namespace Aello::GUI {
 
+IWidget* IWidget::addChild(std::unique_ptr<IWidget> child) {
+    child->mParent = this;
+    IWidget* ptr = child.get();
+    mChildren.push_back(std::move(child));
+    return ptr;
+}
+
+IWidget* IWidget::getParent() const {
+    return mParent;
+}
+
+const Rect& IWidget::getRect() const {
+    return mRect;
+}
+
+void IWidget::setRect(const Rect& rect) {
+    mRect = rect;
+}
+
+void IWidget::translate(const glm::vec2& deltaPx) {
+    setRect(Rect{mRect.position + deltaPx, mRect.size});
+    for (auto& child : mChildren)
+        child->translate(deltaPx);
+}
+
+glm::vec2 IWidget::getMinSize() const {
+    return mRect.size;
+}
+
+void IWidget::setVisible(bool visible) {
+    mVisible = visible;
+}
+
+bool IWidget::isVisible() const {
+    return mVisible;
+}
+
+void IWidget::setEnabled(bool enabled) {
+    mEnabled = enabled;
+}
+
+bool IWidget::isEnabled() const {
+    return mEnabled;
+}
+
+bool IWidget::hitTest(const glm::vec2& point) const {
+    return mVisible && mRect.contains(point);
+}
+
+bool IWidget::needsFreezeCapture() const {
+    return false;
+}
+
+void IWidget::performFreezeCapture(Canvas& /*canvas*/, IRenderer& /*renderer*/) {}
+
+void IWidget::forEachCaptureRequest(const std::function<void(IWidget&)>& visit) {
+    if (needsFreezeCapture()) visit(*this);
+    for (auto& child : mChildren)
+        child->forEachCaptureRequest(visit);
+}
+
+bool IWidget::acceptsFocus() const {
+    return false;
+}
+
+void IWidget::onFocusGained() {}
+
+void IWidget::onFocusLost() {}
+
 void IWidget::onAttach(Canvas& canvas, IRenderer& renderer) {
     for (auto& child : mChildren)
         child->onAttach(canvas, renderer);

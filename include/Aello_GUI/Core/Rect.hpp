@@ -28,17 +28,12 @@ struct Rect {
 
     /// @brief Get this rect's center point, in pixels
     /// @return The center point
-    glm::vec2 center() const {
-        return position + size * 0.5f;
-    }
+    glm::vec2 center() const;
 
     /// @brief Check whether a pixel-space point falls within this rect
     /// @param point The point to test, in the same pixel space as this rect
     /// @return True if the point is inside this rect (edges inclusive)
-    bool contains(const glm::vec2& point) const {
-        return point.x >= position.x && point.x <= position.x + size.x && point.y >= position.y &&
-               point.y <= position.y + size.y;
-    }
+    bool contains(const glm::vec2& point) const;
 };
 
 } // namespace Aello::GUI

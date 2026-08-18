@@ -12,11 +12,13 @@
 
 #include "Aello_GUI/Containers/Panel.hpp"
 #include "Aello_GUI/Controls/ScrollBar.hpp"
-#include "Aello_GUI/Debug/TexturePreviewWidget.hpp"
+#include "Aello_GUI/Debug/DebugPreviewAtlas.hpp"
 
+#include <Aello/Renderer/UVRect.hpp>
 #include <Aello/Resource/IFontAsset.hpp>
 
 #include <cstddef>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -27,22 +29,20 @@ namespace Aello::GUI {
 ///        scrollable window over `entries` - the thumbnail analog of
 ///        DebugListView
 /// @details Unlike DebugListView (which just re-`setText()`s recycled Label
-///          rows - cheap, since text has no per-item GPU resource of its
-///          own), a thumbnail needs its own persistent pipeline+texture per
-///          item, and rebinding an existing pipeline's texture at runtime
-///          isn't a safe operation this engine supports (see RScreenQuad's
-///          resolved-pipeline constructor's own doc comment). So each visible
-///          slot's row is fully destroyed and rebuilt (fresh pipeline,
-///          fresh texture) whenever scrolling brings a different entry into
-///          that slot - bounded, occasional cost tied to the scrollbar
-///          actually crossing a row boundary, not a per-frame cost.
+///          rows), a thumbnail's pixels live in a shared DebugPreviewAtlas -
+///          every row draws through the SAME pipeline (passed in as
+///          `atlasHandle`), each selecting a different UVRect, so rebuilding
+///          a slot only ever rebuilds a quad, never a pipeline/texture.
 class PreviewListView : public Panel {
 public:
     /// @brief One row's worth of preview data
     struct Entry {
-        UVRect uvRect = UVRect::identity();
-        TexturePreviewWidget::BindFn bindFn;
+        UVRect uvRect = UVRect::identity(); ///< This row's region within atlasHandle's texture
         std::string caption;
+
+        /// @brief Fired when this row is clicked (press, then release still inside) - unset
+        ///        (default) means the row simply isn't clickable
+        std::function<void()> onClick;
     };
 
 private:
@@ -61,6 +61,10 @@ private:
     ScrollBar* mScrollBar = nullptr;
     float mRowWidthPx = 0.0f;
 
+    /// @brief The shared pipeline/texture every row's AtlasThumbnailWidget draws with - kept
+    ///        alive here for as long as this view (and therefore any row drawing with it) is
+    DebugPreviewAtlasHandle mAtlasHandle;
+
     /// @brief Rebuild whichever slots' entryIndex no longer matches what the
     ///        current scroll position wants them to show
     void refreshSlots();
@@ -74,8 +78,10 @@ public:
     ///             its height and `previewSize`
     /// @param previewSize Every row's thumbnail size
     /// @param entries Every previewable item, in order
+    /// @param atlasHandle The shared pipeline/texture every row draws with - see
+    ///                    DebugPreviewAtlas::build()
     PreviewListView(std::shared_ptr<IFontAsset> font, const Rect& rect, const glm::vec2& previewSize,
-                    std::vector<Entry> entries);
+                    std::vector<Entry> entries, DebugPreviewAtlasHandle atlasHandle);
 
     void onAttach(Canvas& canvas, IRenderer& renderer) override;
 

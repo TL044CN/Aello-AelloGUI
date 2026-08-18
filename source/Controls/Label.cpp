@@ -20,6 +20,18 @@ namespace Aello::GUI {
 Label::Label(std::shared_ptr<IFontAsset> font, std::string text, const glm::vec4& color)
     : mFont(std::move(font)), mText(std::move(text)), mColor(color) {}
 
+const std::string& Label::getText() const {
+    return mText;
+}
+
+void Label::setColor(const glm::vec4& color) {
+    mColor = color;
+}
+
+const glm::vec4& Label::getColor() const {
+    return mColor;
+}
+
 glm::vec2 Label::getMinSize() const {
     return glm::vec2(Canvas::measureTextWidth(*mFont, mText), static_cast<float>(mFont->getPixelHeight()));
 }

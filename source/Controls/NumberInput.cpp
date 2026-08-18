@@ -52,6 +52,22 @@ NumberInput::NumberInput(std::shared_ptr<IFontAsset> font, double initialValue, 
     layoutChildren();
 }
 
+double NumberInput::getValue() const {
+    return mValue;
+}
+
+void NumberInput::setValue(double value) {
+    setValueInternal(value, false);
+}
+
+void NumberInput::setOnChange(std::function<void(double)> callback) {
+    mOnChange = std::move(callback);
+}
+
+void NumberInput::translate(const glm::vec2& deltaPx) {
+    setRect(Rect{mRect.position + deltaPx, mRect.size});
+}
+
 void NumberInput::setValueInternal(double value, bool notify) {
     mValue = std::clamp(value, mMin, mMax);
     mTextInputPtr->setText(formatValue(mValue));

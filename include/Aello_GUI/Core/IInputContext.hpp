@@ -20,23 +20,15 @@ class IWidget;
 ///        (IWidget::onCursorMove/onMouseButton/onMouseScroll), letting a widget
 ///        reach back up to GUILayer without needing a pointer to it directly
 /// @details GUILayer is the sole implementer - a widget never needs to know
-/// that.
+///          that.
 ///
-///          Mouse capture is the "once a drag starts on me, keep sending me
-///          cursor/ button events regardless of hit-testing, until I release"
-///          mechanism a Window's title-bar drag and a ScrollBar/Slider's thumb
-///          both need: without it, a fast mouse movement that outruns the
-///          window/thumb's bounds during a drag would otherwise silently stop
-///          being tracked.
+///          Mouse capture routes all cursor/button events to one widget
+///          regardless of hit-testing, until released - used by a Window's
+///          title-bar drag and a ScrollBar/Slider's thumb.
 ///
-///          Keyboard focus is the separate "route
-///          Aello::KeyboardEvent/CharEvent to exactly one widget, regardless of
-///          where the cursor is" mechanism - see requestFocus(). Unlike mouse
-///          capture, a widget requests focus once (typically on click) and
-///          keeps it until something else takes it or clearFocus() is called -
-///          GUILayer itself also clears focus whenever a mouse press lands
-///          outside the focused widget's bounds, so "click elsewhere to stop
-///          typing" works without every widget needing to implement it.
+///          Keyboard focus routes KeyboardEvent/CharEvent to one widget - see
+///          requestFocus(). GUILayer clears focus whenever a mouse press
+///          lands outside the focused widget's bounds.
 class IInputContext {
 public:
     /// @brief Virtual destructor for IInputContext

@@ -91,9 +91,7 @@ public:
 
     /// @brief Get the field's current content
     /// @return The current text
-    const std::string& getText() const {
-        return mText;
-    }
+    const std::string& getText() const;
 
     /// @brief Set the field's content programmatically (does not invoke onChange -
     ///        mirrors Checkbox::setChecked()'s own "direct set doesn't fire the
@@ -103,27 +101,19 @@ public:
 
     /// @brief Set the callback invoked when Enter/KP_Enter is pressed while focused
     /// @param callback The callback to invoke, given the current text
-    void setOnSubmit(std::function<void(const std::string&)> callback) {
-        mOnSubmit = std::move(callback);
-    }
+    void setOnSubmit(std::function<void(const std::string&)> callback);
 
     /// @brief Set the callback invoked whenever the text changes (typing, backspace/delete)
     /// @param callback The callback to invoke, given the new text
-    void setOnChange(std::function<void(const std::string&)> callback) {
-        mOnChange = std::move(callback);
-    }
+    void setOnChange(std::function<void(const std::string&)> callback);
 
     /// @brief Set the callback invoked when this field loses keyboard focus
     /// @param callback The callback to invoke
-    void setOnBlur(std::function<void()> callback) {
-        mOnBlur = std::move(callback);
-    }
+    void setOnBlur(std::function<void()> callback);
 
     glm::vec2 getMinSize() const override;
 
-    bool acceptsFocus() const override {
-        return true;
-    }
+    bool acceptsFocus() const override;
 
     void onFocusGained() override;
     void onFocusLost() override;

@@ -56,9 +56,7 @@ public:
 
     /// @brief Get the displayed text
     /// @return The text
-    const std::string& getText() const {
-        return mText;
-    }
+    const std::string& getText() const;
 
     /// @brief Replace the displayed text, rebuilding it in place at this label's
     ///        current rect
@@ -77,15 +75,11 @@ public:
     /// @brief Change this label's tint color
     /// @details Cheap - just a stored value applied at the next onPaint(), no rebuild.
     /// @param color The new tint color (RGBA)
-    void setColor(const glm::vec4& color) {
-        mColor = color;
-    }
+    void setColor(const glm::vec4& color);
 
     /// @brief Get this label's current tint color
     /// @return The tint color (RGBA)
-    const glm::vec4& getColor() const {
-        return mColor;
-    }
+    const glm::vec4& getColor() const;
 
     glm::vec2 getMinSize() const override;
 

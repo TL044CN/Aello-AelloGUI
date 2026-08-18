@@ -24,6 +24,22 @@ namespace Aello::GUI {
 Slider::Slider(double initialValue, double step, double min, double max)
     : mValue(std::clamp(initialValue, min, max)), mMin(min), mMax(max), mStep(step) {}
 
+double Slider::getValue() const {
+    return mValue;
+}
+
+void Slider::setValue(double value) {
+    applyValue(value, false);
+}
+
+void Slider::setOnChange(std::function<void(double)> callback) {
+    mOnChange = std::move(callback);
+}
+
+glm::vec2 Slider::getMinSize() const {
+    return glm::vec2(120.0f, 20.0f);
+}
+
 Rect Slider::getThumbRect() const {
     float travel = mRect.size.x - kThumbWidthPx;
     float fraction = mMax > mMin ? static_cast<float>((mValue - mMin) / (mMax - mMin)) : 0.0f;

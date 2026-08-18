@@ -132,9 +132,7 @@ public:
     void setVisibleFraction(float fraction);
 
     /// @brief Get the current visible fraction (see setVisibleFraction())
-    float getVisibleFraction() const {
-        return mVisibleFraction;
-    }
+    float getVisibleFraction() const;
 
     /// @brief Set the scroll position directly (0..1), without invoking onScroll
     /// @details For programmatic scrolling (e.g. "snap back to bottom on new
@@ -146,18 +144,14 @@ public:
     void setPosition(float position);
 
     /// @brief Get the current scroll position (see setPosition())
-    float getPosition() const {
-        return mPosition;
-    }
+    float getPosition() const;
 
     /// @brief Set the callback invoked (on the main thread, at most once per
     /// frame) when
     ///        the user changes the scroll position by dragging, paging, or
     ///        wheeling
     /// @param callback The callback to invoke, given the new 0..1 position
-    void setOnScroll(std::function<void(float)> callback) {
-        mOnScroll = std::move(callback);
-    }
+    void setOnScroll(std::function<void(float)> callback);
 
     /// @brief Reposition/resize this scrollbar, rebuilding its track/thumb if
     /// attached

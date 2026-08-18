@@ -105,6 +105,40 @@ void Canvas::endCapture() {
     mOffscreenTextPipeline.reset();
 }
 
+uint32_t Canvas::getWindowWidth() const {
+    return mWindowWidth;
+}
+
+uint32_t Canvas::getWindowHeight() const {
+    return mWindowHeight;
+}
+
+void Canvas::resize(uint32_t windowWidth, uint32_t windowHeight) {
+    mWindowWidth = windowWidth;
+    mWindowHeight = windowHeight;
+}
+
+IPipeline& Canvas::getSolidPipeline() const {
+    return mCapturing ? *mOffscreenSolidPipeline : *mSolidPipeline;
+}
+
+IPipeline& Canvas::getTextPipeline() const {
+    return mCapturing ? *mOffscreenTextPipeline : *mTextPipeline;
+}
+
+IPipeline& Canvas::getDragQuadPipeline() const {
+    return *mDragQuadPipeline;
+}
+
+bool Canvas::isCapturing() const {
+    return mCapturing;
+}
+
+std::unique_ptr<RScreenQuad> Canvas::makeDragQuad(const Rect& rectPx, const UVRect& uvRect) const {
+    return std::make_unique<RScreenQuad>(mDragQuadPipeline->getDescriptor(), toNdcPoint(rectPx.center()),
+                                         toNdcSize(rectPx.size), uvRect);
+}
+
 glm::vec2 Canvas::toNdcPoint(const glm::vec2& pointPx) const {
     return glm::vec2((pointPx.x / static_cast<float>(mWindowWidth)) * 2.0f - 1.0f,
                      (pointPx.y / static_cast<float>(mWindowHeight)) * 2.0f - 1.0f);
@@ -116,13 +150,15 @@ glm::vec2 Canvas::toNdcSize(const glm::vec2& sizePx) const {
 }
 
 std::unique_ptr<RScreenQuad> Canvas::makeRect(const Rect& rectPx) const {
-    return std::make_unique<RScreenQuad>(mSolidPipelineDesc, toNdcPoint(rectPx.center()), toNdcSize(rectPx.size));
+    return std::make_unique<RScreenQuad>(getSolidPipeline().getDescriptor(), toNdcPoint(rectPx.center()),
+                                         toNdcSize(rectPx.size));
 }
 
 std::unique_ptr<RText> Canvas::makeText(const IFontAsset& font, std::string_view text,
                                         const glm::vec2& baselineOriginPx) const {
     glm::vec2 ndcPerPixel(2.0f / static_cast<float>(mWindowWidth), 2.0f / static_cast<float>(mWindowHeight));
-    return std::make_unique<RText>(mTextPipelineDesc, font, text, toNdcPoint(baselineOriginPx), ndcPerPixel);
+    return std::make_unique<RText>(getTextPipeline().getDescriptor(), font, text, toNdcPoint(baselineOriginPx),
+                                   ndcPerPixel);
 }
 
 float Canvas::measureTextWidth(const IFontAsset& font, std::string_view text) {

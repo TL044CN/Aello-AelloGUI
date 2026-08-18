@@ -52,10 +52,7 @@ protected:
     ///        and record the returned non-owning pointer as getRoot()
     /// @param root The root widget, fully built
     /// @return The same pointer getRoot() now returns
-    IWidget* setRoot(std::unique_ptr<IWidget> root) {
-        mRoot = mGuiLayer->addWidget(std::move(root));
-        return mRoot;
-    }
+    IWidget* setRoot(std::unique_ptr<IWidget> root);
 
 public:
     /// @param width The main window's width, in pixels
@@ -63,23 +60,18 @@ public:
     /// @param font The font this popup's own GUILayer renders every widget with -
     ///              must outlive this popup window (see Canvas::init()'s own doc
     ///              comment on why a GUILayer is bound to a single font)
-    PopupWindow(uint32_t width, uint32_t height, std::shared_ptr<IFontAsset> font)
-        : mGuiLayer(std::make_unique<GUILayer>(width, height, font)), mFont(std::move(font)) {}
+    PopupWindow(uint32_t width, uint32_t height, std::shared_ptr<IFontAsset> font);
 
     virtual ~PopupWindow() = default;
 
     /// @brief Get this popup's one root widget, e.g. to show/hide it
     /// @return The root - non-owning, valid for as long as its GUILayer is
-    IWidget* getRoot() const {
-        return mRoot;
-    }
+    IWidget* getRoot() const;
 
     /// @brief Release ownership of this popup's GUILayer, for the caller to push
     ///        into Aello::Application::mLayers
     /// @return The GUILayer - null if already released
-    std::unique_ptr<GUILayer> releaseLayer() {
-        return std::move(mGuiLayer);
-    }
+    std::unique_ptr<GUILayer> releaseLayer();
 };
 
 } // namespace Aello::GUI

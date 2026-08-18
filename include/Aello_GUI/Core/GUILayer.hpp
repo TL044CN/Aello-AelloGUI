@@ -127,9 +127,7 @@ public:
     ///        releases every widget's GPU resources but, being
     ///        ILayer::onDetach()'s own override, was never actually called by
     ///        anything (see ILayer::onDestroy()'s doc comment)
-    void onDestroy(Aello::IRenderer& /*renderer*/) override {
-        onDetach();
-    }
+    void onDestroy(Aello::IRenderer& renderer) override;
 
     /// @brief Paint every top-level widget, back-to-front
     void onRender(Aello::IRenderer& renderer) override;

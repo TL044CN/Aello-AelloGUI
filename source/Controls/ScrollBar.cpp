@@ -24,6 +24,18 @@ namespace Aello::GUI {
 ScrollBar::ScrollBar(Orientation orientation, float visibleFraction)
     : mOrientation(orientation), mVisibleFraction(std::clamp(visibleFraction, 0.0f, 1.0f)) {}
 
+float ScrollBar::getVisibleFraction() const {
+    return mVisibleFraction;
+}
+
+float ScrollBar::getPosition() const {
+    return mPosition;
+}
+
+void ScrollBar::setOnScroll(std::function<void(float)> callback) {
+    mOnScroll = std::move(callback);
+}
+
 Rect ScrollBar::getThumbRect() const {
     bool horizontal = mOrientation == Orientation::Horizontal;
     float trackMain = horizontal ? mRect.size.x : mRect.size.y;

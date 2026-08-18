@@ -25,6 +25,22 @@ IWidget* Panel::addChild(std::unique_ptr<IWidget> child, float proportion, float
     return ptr;
 }
 
+void Panel::setSizer(std::unique_ptr<ISizer> sizer) {
+    mSizer = std::move(sizer);
+}
+
+ISizer* Panel::getSizer() const {
+    return mSizer.get();
+}
+
+const glm::vec4& Panel::getBackgroundColor() const {
+    return mBackgroundColor;
+}
+
+Rect Panel::getContentRect() const {
+    return mRect;
+}
+
 void Panel::setRect(const Rect& rect) {
     IWidget::setRect(rect);
     if (mBackgroundQuad && mCanvas && mRenderer) {

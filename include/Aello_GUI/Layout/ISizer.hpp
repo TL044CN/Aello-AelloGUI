@@ -55,9 +55,7 @@ public:
     ///          which always divides whatever space it's given rather than
     ///          accumulating a required size from its items.
     /// @return The minimum required main-axis size, in pixels
-    virtual float computeMinMainSize() const {
-        return 0.0f;
-    }
+    virtual float computeMinMainSize() const;
 };
 
 } // namespace Aello::GUI

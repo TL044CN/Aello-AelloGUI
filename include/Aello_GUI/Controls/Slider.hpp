@@ -107,9 +107,7 @@ public:
     explicit Slider(double initialValue = 0.0, double step = 0.05, double min = 0.0, double max = 1.0);
 
     /// @brief Get the current value
-    double getValue() const {
-        return mValue;
-    }
+    double getValue() const;
 
     /// @brief Set the value programmatically (clamped to [min, max]), without
     /// invoking
@@ -117,22 +115,16 @@ public:
     ///        ScrollBar::setPosition()/NumberInput::setValue()'s own "direct set
     ///        doesn't fire the callback" convention
     /// @param value The new value
-    void setValue(double value) {
-        applyValue(value, false);
-    }
+    void setValue(double value);
 
     /// @brief Set the callback invoked (on the main thread, at most once per
     /// frame)
     ///        when the user changes the value by dragging, clicking the track, or
     ///        wheeling
     /// @param callback The callback to invoke, given the new value
-    void setOnChange(std::function<void(double)> callback) {
-        mOnChange = std::move(callback);
-    }
+    void setOnChange(std::function<void(double)> callback);
 
-    glm::vec2 getMinSize() const override {
-        return glm::vec2(120.0f, 20.0f);
-    }
+    glm::vec2 getMinSize() const override;
 
     /// @brief Reposition/resize this slider, rebuilding its track/fill/thumb if
     /// attached

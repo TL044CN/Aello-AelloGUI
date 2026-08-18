@@ -29,6 +29,26 @@ constexpr float kCaretBlinkIntervalSec = 0.5f;
 TextInput::TextInput(std::shared_ptr<IFontAsset> font, std::string initialText)
     : mFont(std::move(font)), mText(std::move(initialText)), mCursorIndex(mText.size()) {}
 
+const std::string& TextInput::getText() const {
+    return mText;
+}
+
+void TextInput::setOnSubmit(std::function<void(const std::string&)> callback) {
+    mOnSubmit = std::move(callback);
+}
+
+void TextInput::setOnChange(std::function<void(const std::string&)> callback) {
+    mOnChange = std::move(callback);
+}
+
+void TextInput::setOnBlur(std::function<void()> callback) {
+    mOnBlur = std::move(callback);
+}
+
+bool TextInput::acceptsFocus() const {
+    return true;
+}
+
 glm::vec2 TextInput::getMinSize() const {
     return glm::vec2(150.0f, static_cast<float>(mFont->getPixelHeight()) + 12.0f);
 }

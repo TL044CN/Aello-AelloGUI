@@ -42,6 +42,10 @@ void GUILayer::onDetach() {
         root->onDetach(*mRenderer);
 }
 
+void GUILayer::onDestroy(Aello::IRenderer& /*renderer*/) {
+    onDetach();
+}
+
 void GUILayer::onRender(Aello::IRenderer& renderer) {
     for (auto& root : mRoots)
         root->onPaint(mCanvas, renderer);

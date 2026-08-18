@@ -10,6 +10,8 @@
  */
 #include "Aello_GUI/Debug/PreviewListView.hpp"
 #include "Aello_GUI/Controls/Label.hpp"
+#include "Aello_GUI/Debug/AtlasThumbnailWidget.hpp"
+#include "Aello_GUI/Debug/ClickablePanel.hpp"
 #include "Aello_GUI/Layout/BoxSizer.hpp"
 
 #include <algorithm>
@@ -17,8 +19,9 @@
 namespace Aello::GUI {
 
 PreviewListView::PreviewListView(std::shared_ptr<IFontAsset> font, const Rect& rect, const glm::vec2& previewSize,
-                                 std::vector<Entry> entries)
-    : mFont(std::move(font)), mPreviewSize(previewSize), mEntries(std::move(entries)) {
+                                 std::vector<Entry> entries, DebugPreviewAtlasHandle atlasHandle)
+    : mFont(std::move(font)), mPreviewSize(previewSize), mEntries(std::move(entries)),
+      mAtlasHandle(std::move(atlasHandle)) {
     setRect(rect);
     mRowWidthPx = rect.size.x - kScrollBarWidthPx;
 
@@ -46,12 +49,14 @@ void PreviewListView::rebuildSlot(std::size_t slotIndex, std::size_t entryIndex)
 
     const Entry& entry = mEntries[entryIndex];
     float rowHeight = mPreviewSize.y + 2.0f * kRowBorderPx;
-    auto row = std::make_unique<Panel>();
+    auto row = std::make_unique<ClickablePanel>();
     row->setRect(Rect{glm::vec2(mRect.position.x, mRect.position.y + static_cast<float>(slotIndex) * rowHeight),
                       glm::vec2(mRowWidthPx, rowHeight)});
     row->setSizer(std::make_unique<BoxSizer>(Orientation::Horizontal));
-    row->addChild(std::make_unique<TexturePreviewWidget>(mPreviewSize, entry.bindFn, entry.uvRect), 0.0f, kRowBorderPx);
+    row->addChild(std::make_unique<AtlasThumbnailWidget>(mPreviewSize, mAtlasHandle.pipeline, entry.uvRect), 0.0f,
+                  kRowBorderPx);
     row->addChild(std::make_unique<Label>(mFont, entry.caption), 1.0f, kRowBorderPx);
+    if (entry.onClick) row->setOnClick(entry.onClick);
 
     slot.row = static_cast<Panel*>(addChild(std::move(row)));
     if (mCanvas && mRenderer) slot.row->onAttach(*mCanvas, *mRenderer);
