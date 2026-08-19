@@ -66,8 +66,9 @@ void AssetPreviewLayer::onAttach(IRenderer& renderer) {
     setCameraController(std::move(controller));
 
     auto lights = std::make_shared<LightSet>();
-    lights->points.push_back(PointLight{glm::vec3(0.0f), glm::vec3(1.0f), 1.5f, 20.0f});
-    lights->points.push_back(PointLight{glm::vec3(0.0f), glm::vec3(0.6f, 0.65f, 0.75f), 0.75f, 20.0f});
+    lights->lights.push_back(std::make_shared<PointLight>(glm::vec3(0.0f), glm::vec3(1.0f), 1.5f, 20.0f));
+    lights->lights.push_back(
+        std::make_shared<PointLight>(glm::vec3(0.0f), glm::vec3(0.6f, 0.65f, 0.75f), 0.75f, 20.0f));
     setLights(std::move(lights));
 
     setActive(false);
@@ -183,7 +184,7 @@ void AssetPreviewLayer::onShadowPass(IRenderer& renderer) {
     switch (mMode) {
     case AssetPreviewMode::Object3D:
         if (mMaterial.pipeline) {
-            pushCameraTo(*mMaterial.pipeline);
+            pushCameraTo(*mMaterial.pipeline, renderer);
             pushLightsTo(*mMaterial.pipeline);
             mMaterial.pipeline->bind(renderer);
             mMaterial.pushParameters();
@@ -197,7 +198,7 @@ void AssetPreviewLayer::onShadowPass(IRenderer& renderer) {
         break;
     case AssetPreviewMode::FlatPlane:
         if (mFlatPipeline && mFlatQuad) {
-            pushCameraTo(*mFlatPipeline);
+            pushCameraTo(*mFlatPipeline, renderer);
             mFlatPipeline->bind(renderer);
             mFlatPipeline->draw(mFlatQuad);
             mFlatPipeline->unbind(renderer);
@@ -205,7 +206,7 @@ void AssetPreviewLayer::onShadowPass(IRenderer& renderer) {
         break;
     case AssetPreviewMode::Particles:
         if (mParticlePipeline && mEmitter) {
-            pushCameraTo(*mParticlePipeline);
+            pushCameraTo(*mParticlePipeline, renderer);
             mParticlePipeline->bind(renderer);
             mEmitter->onRender(*mParticlePipeline);
             mParticlePipeline->unbind(renderer);
@@ -222,11 +223,14 @@ void AssetPreviewLayer::onUpdate(float deltaTime, IRenderer& /*renderer*/) {
     updateCameraController(deltaTime);
 
     if (auto* camera = getCamera()) {
-        if (auto* lights = getLights(); lights && lights->points.size() >= 2) {
-            constexpr float kLightOffset = 3.0f;
-            glm::vec3 base = camera->getPosition();
-            lights->points[0].position = base + camera->getRight() * kLightOffset + camera->getUp() * kLightOffset;
-            lights->points[1].position = base - camera->getRight() * kLightOffset;
+        if (auto* lights = getLights()) {
+            auto points = lights->pointLights();
+            if (points.size() >= 2) {
+                constexpr float kLightOffset = 3.0f;
+                glm::vec3 base = camera->getPosition();
+                points[0]->position = base + camera->getRight() * kLightOffset + camera->getUp() * kLightOffset;
+                points[1]->position = base - camera->getRight() * kLightOffset;
+            }
         }
     }
 
