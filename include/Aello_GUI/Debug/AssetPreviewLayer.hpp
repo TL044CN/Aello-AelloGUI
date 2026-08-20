@@ -10,6 +10,8 @@
  */
 #pragma once
 
+#include "Aello_GUI/Debug/LitCubeRenderable.hpp"
+#include "Aello_GUI/Debug/LitSphereRenderable.hpp"
 #include "Aello_GUI/Debug/TexturePreviewWidget.hpp"
 
 #include <Aello/Camera/OrbitCameraController.hpp>
@@ -17,8 +19,6 @@
 #include <Aello/Renderer/ILayer.hpp>
 #include <Aello/Renderer/IRenderer.hpp>
 #include <Aello/Renderer/IRenderTarget.hpp>
-#include <Aello/Renderer/Renderables/LitCubeRenderable.hpp>
-#include <Aello/Renderer/Renderables/LitSphereRenderable.hpp>
 #include <Aello/Renderer/Renderables/ParticleEmitterRenderable.hpp>
 #include <Aello/Renderer/VertexBuffer.hpp>
 #include <Aello/Resource/IMaterialAsset.hpp>
