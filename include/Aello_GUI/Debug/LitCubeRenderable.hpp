@@ -40,25 +40,28 @@ private:
     float mYawRadians;
     uint32_t mTileRepeatX;
     uint32_t mTileRepeatY;
+    bool mCounterClockwise;
     glm::mat4 mWorldMatrix;
 
 public:
+    struct ConstructionParams {
+        glm::vec3 center;                           ///< World-space center of the cube
+        float size;                                 ///< World-space edge length
+        UVRect sideUVRect = UVRect::identity();     ///< UV sub-rect for the four side faces (+-X, +-Z)
+        UVRect topUVRect = UVRect::identity();      ///< UV sub-rect for the top face (+Y)
+        UVRect bottomUVRect = UVRect::identity();   ///< UV sub-rect for the bottom face (-Y)
+        float yawRadians = 0.0f;                    ///< Rotation around +Y, applied about `center`
+        uint32_t tileRepeatX = 1;                   ///< UV tile repeat count across each face's width
+        uint32_t tileRepeatY = 1;                   ///< UV tile repeat count across each face's height
+        bool counterClockwise = false;              ///< Whether to use counter-clockwise winding for the cube's faces (default: false, clockwise)
+    };
+
     /// @brief Construct a lit cube
-    /// @param pipelineDesc Pipeline descriptor to draw with (from a Material's instantiated pipeline)
-    /// @param center World-space center of the cube
-    /// @param size World-space edge length
-    /// @param sideUVRect UV sub-rect for the four side faces (+-X, +-Z)
-    /// @param topUVRect UV sub-rect for the top face (+Y)
-    /// @param bottomUVRect UV sub-rect for the bottom face (-Y)
-    /// @param yawRadians Rotation around +Y, applied about `center`
-    /// @param tileRepeatX UV tile repeat count across each face's width
-    /// @param tileRepeatY UV tile repeat count across each face's height
-    RLitCube(const ResolvedPipelineDesc& pipelineDesc, const glm::vec3& center, float size,
-             const UVRect& sideUVRect = UVRect::identity(), const UVRect& topUVRect = UVRect::identity(),
-             const UVRect& bottomUVRect = UVRect::identity(), float yawRadians = 0.0f, uint32_t tileRepeatX = 1,
-             uint32_t tileRepeatY = 1)
-        : mPipelineDesc(pipelineDesc), mCenter(center), mSize(size), mSideUVRect(sideUVRect), mTopUVRect(topUVRect),
-          mBottomUVRect(bottomUVRect), mYawRadians(yawRadians), mTileRepeatX(tileRepeatX), mTileRepeatY(tileRepeatY) {}
+    /// @param params Construction parameters for the cube
+    RLitCube(const ConstructionParams& params, const ResolvedPipelineDesc& pipelineDesc)
+        : mPipelineDesc(pipelineDesc), mCenter(params.center), mSize(params.size), mSideUVRect(params.sideUVRect),
+        mTopUVRect(params.topUVRect), mBottomUVRect(params.bottomUVRect), mYawRadians(params.yawRadians),
+        mTileRepeatX(params.tileRepeatX), mTileRepeatY(params.tileRepeatY), mCounterClockwise(params.counterClockwise) {}
 
     void onInit(IRenderer& renderer) override;
     void onRender(IPipeline& pipeline) override;

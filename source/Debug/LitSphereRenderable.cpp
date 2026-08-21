@@ -40,7 +40,7 @@ Detail::PositionNormalUV vertexAt(float radius, const UVRect& uvRect, uint32_t r
 }
 
 std::vector<Detail::PositionNormalUV> buildVertices(float radius, const UVRect& uvRect, uint32_t rings,
-                                                    uint32_t segments) {
+                                                    uint32_t segments, bool counterClockwise) {
     std::vector<Detail::PositionNormalUV> vertices;
     vertices.reserve(static_cast<size_t>(rings) * segments * 6);
 
@@ -48,7 +48,11 @@ std::vector<Detail::PositionNormalUV> buildVertices(float radius, const UVRect& 
                             const Detail::PositionNormalUV& c) {
         glm::vec3 faceNormal = glm::cross(b.position - a.position, c.position - a.position);
         glm::vec3 avgNormal = a.normal + b.normal + c.normal;
-        if (glm::dot(faceNormal, avgNormal) > 0.0f) {
+        // (a, b, c)'s own winding points outward when this is true - clockwise-as-
+        // seen-from-outside (the default, see RLitCube's own doc comment) wants that
+        // flipped to (a, c, b) instead; counter-clockwise wants it kept as-is.
+        bool outwardIsGiven = glm::dot(faceNormal, avgNormal) > 0.0f;
+        if (outwardIsGiven != counterClockwise) {
             vertices.push_back(a);
             vertices.push_back(c);
             vertices.push_back(b);
@@ -81,7 +85,7 @@ void RLitSphere::onInit(IRenderer& renderer) {
 
     mWorldMatrix = glm::translate(glm::mat4(1.0f), mCenter);
 
-    auto vertices = buildVertices(mRadius, mUVRect, mRings, mSegments);
+    auto vertices = buildVertices(mRadius, mUVRect, mRings, mSegments, mCounterClockwise);
     mVertexBuffer =
         Detail::createVertexBufferOrThrow(*pipeline, static_cast<uint32_t>(vertices.size()), BufferUsage::Static);
     for (const auto& vertex : vertices) {
@@ -107,7 +111,7 @@ void RLitSphere::onDestroy(IRenderer& renderer) {
 
 void RLitSphere::onShadowPass(IPipeline& shadowCastPipeline) {
     Detail::drawShadowPass(shadowCastPipeline, mShadowVertexBuffer, mShadowCastPipeline, mWorldMatrix, [&] {
-        return buildVertices(mRadius, mUVRect, mRings, mSegments);
+        return buildVertices(mRadius, mUVRect, mRings, mSegments, mCounterClockwise);
     });
 }
 

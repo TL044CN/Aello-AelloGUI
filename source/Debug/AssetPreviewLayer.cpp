@@ -134,10 +134,26 @@ void AssetPreviewLayer::previewMaterial(IRenderer& renderer, const std::shared_p
     constexpr float kSphereRadius = 0.9f;
     auto desc = mMaterial.pipeline->getDescriptor();
 
-    mCube = std::make_unique<RLitCube>(desc, glm::vec3(0.0f), kCubeSize);
+    bool counterClockwise = material->getFrontFace() == MeshDirection::CounterClockwise;
+
+    RLitCube::ConstructionParams cubeParams;
+    cubeParams.center = glm::vec3(0.0f);
+    cubeParams.size = kCubeSize;
+    cubeParams.sideUVRect = UVRect::identity();
+    cubeParams.topUVRect = UVRect::identity();
+    cubeParams.bottomUVRect = UVRect::identity();
+    cubeParams.yawRadians = 0.0f;
+    cubeParams.tileRepeatX = 1;
+    cubeParams.tileRepeatY = 1;
+    cubeParams.counterClockwise = counterClockwise;
+
+    mCube = std::make_unique<RLitCube>(cubeParams, desc);
     mCube->onInit(renderer);
 
-    mSphere = std::make_unique<RLitSphere>(desc, glm::vec3(0.0f), kSphereRadius);
+    mSphere = std::make_unique<RLitSphere>(
+        desc, glm::vec3(0.0f), kSphereRadius, UVRect::identity(), 16, 24,
+        counterClockwise
+    );
     mSphere->onInit(renderer);
 
     mMode = AssetPreviewMode::Object3D;
@@ -164,12 +180,12 @@ void AssetPreviewLayer::previewParticleEmitter(IRenderer& renderer,
     auto vertexShader = renderer.loadShader(IShader::Stage::Vertex, "shaders/particle_vert.spv");
     auto fragmentShader = renderer.loadShader(IShader::Stage::Fragment, "shaders/particle_frag.spv");
     auto desc = PipelineDesc{}
-                    .withShader(vertexShader)
-                    .withShader(fragmentShader)
-                    .withBlendMode(emitterAsset->getData()->blendMode)
-                    .withCullMode(CullMode::None)
-                    .withDepthWrite(false)
-                    .withInstanceAttributeCount(3);
+        .withShader(vertexShader)
+        .withShader(fragmentShader)
+        .withBlendMode(emitterAsset->getData()->blendMode)
+        .withCullMode(CullMode::None)
+        .withDepthWrite(false)
+        .withInstanceAttributeCount(3);
     mParticlePipeline = renderer.createOffscreenPipeline(desc, *mColorRenderTarget);
 
     mEmitter = std::make_unique<RParticleEmitter>(mParticlePipeline->getDescriptor(), glm::vec3(0.0f), emitterAsset);

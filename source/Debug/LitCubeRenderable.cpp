@@ -18,6 +18,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <cmath>
+#include <utility>
 #include <vector>
 
 namespace Aello::GUI {
@@ -26,7 +27,7 @@ namespace {
 
 std::vector<Detail::PositionNormalUV> buildVertices(float size, const UVRect& sideUVRect, const UVRect& topUVRect,
                                                     const UVRect& bottomUVRect, uint32_t tileRepeatX,
-                                                    uint32_t tileRepeatY) {
+                                                    uint32_t tileRepeatY, bool counterClockwise) {
     float half = size * 0.5f;
     glm::vec3 normals[6] = {
         {1.0f, 0.0f, 0.0f},  {-1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f},
@@ -67,6 +68,17 @@ std::vector<Detail::PositionNormalUV> buildVertices(float size, const UVRect& si
                 glm::vec2 uvs2[3] = {uvRect.apply({0.0f, 1.0f}), uvRect.apply({1.0f, 0.0f}),
                                      uvRect.apply({1.0f, 1.0f})};
 
+                // The above is wound clockwise-as-seen-from-outside - swap each
+                // triangle's last two vertices to reverse it for a
+                // counter-clockwise-expecting pipeline instead (see this class's own
+                // counterClockwise doc comment).
+                if (counterClockwise) {
+                    std::swap(positions1[1], positions1[2]);
+                    std::swap(uvs1[1], uvs1[2]);
+                    std::swap(positions2[1], positions2[2]);
+                    std::swap(uvs2[1], uvs2[2]);
+                }
+
                 for (int i = 0; i < 3; ++i) {
                     vertices.push_back({positions1[i], normal, uvs1[i], right});
                 }
@@ -87,7 +99,8 @@ void RLitCube::onInit(IRenderer& renderer) {
 
     mWorldMatrix = glm::rotate(glm::translate(glm::mat4(1.0f), mCenter), mYawRadians, glm::vec3(0.0f, 1.0f, 0.0f));
 
-    auto vertices = buildVertices(mSize, mSideUVRect, mTopUVRect, mBottomUVRect, mTileRepeatX, mTileRepeatY);
+    auto vertices =
+        buildVertices(mSize, mSideUVRect, mTopUVRect, mBottomUVRect, mTileRepeatX, mTileRepeatY, mCounterClockwise);
     mVertexBuffer =
         Detail::createVertexBufferOrThrow(*pipeline, static_cast<uint32_t>(vertices.size()), BufferUsage::Static);
     for (const auto& vertex : vertices) {
@@ -113,7 +126,8 @@ void RLitCube::onDestroy(IRenderer& renderer) {
 
 void RLitCube::onShadowPass(IPipeline& shadowCastPipeline) {
     Detail::drawShadowPass(shadowCastPipeline, mShadowVertexBuffer, mShadowCastPipeline, mWorldMatrix, [&] {
-        return buildVertices(mSize, mSideUVRect, mTopUVRect, mBottomUVRect, mTileRepeatX, mTileRepeatY);
+        return buildVertices(mSize, mSideUVRect, mTopUVRect, mBottomUVRect, mTileRepeatX, mTileRepeatY,
+                             mCounterClockwise);
     });
 }
 

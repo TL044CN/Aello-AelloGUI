@@ -37,6 +37,7 @@ private:
     UVRect mUVRect;
     uint32_t mRings;
     uint32_t mSegments;
+    bool mCounterClockwise;
     glm::mat4 mWorldMatrix;
 
 public:
@@ -47,10 +48,14 @@ public:
     /// @param uvRect UV sub-rect mapped across the whole sphere (equirectangular)
     /// @param rings Latitude subdivisions (pole to pole)
     /// @param segments Longitude subdivisions (around the equator)
+    /// @param counterClockwise See RLitCube's own doc comment on its identically-named
+    ///                         parameter - this sphere is wound clockwise-as-seen-from-
+    ///                         outside by default, matching the same convention
     RLitSphere(const ResolvedPipelineDesc& pipelineDesc, const glm::vec3& center, float radius,
-               const UVRect& uvRect = UVRect::identity(), uint32_t rings = 16, uint32_t segments = 24)
+               const UVRect& uvRect = UVRect::identity(), uint32_t rings = 16, uint32_t segments = 24,
+               bool counterClockwise = false)
         : mPipelineDesc(pipelineDesc), mCenter(center), mRadius(radius), mUVRect(uvRect), mRings(rings),
-          mSegments(segments) {}
+          mSegments(segments), mCounterClockwise(counterClockwise) {}
 
     void onInit(IRenderer& renderer) override;
     void onRender(IPipeline& pipeline) override;
