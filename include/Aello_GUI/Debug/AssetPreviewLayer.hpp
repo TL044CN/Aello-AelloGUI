@@ -26,6 +26,7 @@
 #include <Aello/Resource/ResourceManager.hpp>
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 
 namespace Aello::GUI {
@@ -74,9 +75,14 @@ private:
     std::shared_ptr<IPipeline> mParticlePipeline;
     std::unique_ptr<RParticleEmitter> mEmitter;
 
+    /// @brief A previewX() call queued by the previous frame's onRender() (a
+    ///        clicked row), applied at the next onUpdate() - see previewX()'s
+    ///        own doc comment on why this can't run immediately.
+    std::function<void(IRenderer&)> mPendingPreview;
+
     /// @brief Tear down whatever the currently-active mode owns, resetting to None - called
-    ///        at the top of every previewX() call so switching preview target/mode never
-    ///        leaks the previous one's pipeline/texture/renderable
+    ///        at the top of every applyPreviewX() call so switching preview target/mode
+    ///        never leaks the previous one's pipeline/texture/renderable
     void teardownCurrent(IRenderer& renderer);
 
     /// @brief Build mFlatQuad's (position, uv) vertex data against mFlatPipeline - the same
@@ -106,6 +112,25 @@ public:
     void onShadowPass(IRenderer& renderer) override;
     void onUpdate(float deltaTime, IRenderer& renderer) override;
 
+    /// @name Never consumed - see this class's own doc comment
+    /// @details ILayer's default onCursorMove()/onMouseButton()/onMouseScroll()/
+    ///          onKeyboard() unconditionally consume (return true) any time a
+    ///          camera controller is set, regardless of whether this layer's
+    ///          own viewport is actually visible/hovered - since this layer is
+    ///          active for the whole time ANY preview is open, that default
+    ///          would black-hole every other layer's mouse/keyboard input
+    ///          app-wide for as long as a preview stays open. Nothing routes
+    ///          camera input through these anyway - PreviewWindow (or, before
+    ///          it, AssetPreviewViewportWidget) drives getOrbitController()
+    ///          directly, so these are safe (and necessary) to always
+    ///          decline.
+    ///@{
+    bool onCursorMove(const CursorEvent& event) override;
+    bool onMouseButton(const MouseButtonEvent& event) override;
+    bool onMouseScroll(const MouseScrollEvent& event) override;
+    bool onKeyboard(const KeyboardEvent& event) override;
+    ///@}
+
     /// @brief Get the render target AssetPreviewViewportWidget samples
     const std::shared_ptr<IRenderTarget>& getRenderTarget() const;
 
@@ -123,15 +148,25 @@ public:
     /// @brief Get which primitive Object3D mode currently draws on
     AssetPreviewPrimitive getPrimitive() const;
 
-    /// @brief Switch to Object3D mode: instantiate `material` fresh against this layer's own
-    ///        render target, and build both the cube and sphere against its pipeline (see
-    ///        setPrimitive() to toggle which one draws)
+    /// @brief Queue switching to Object3D mode: instantiate `material` fresh against this
+    ///        layer's own render target, and build both the cube and sphere against its
+    ///        pipeline (see setPrimitive() to toggle which one draws)
+    /// @details Deferred to the next onUpdate() rather than applied immediately: a row
+    ///          click arrives from an ImGui-drawing layer's onRender(), which runs AFTER
+    ///          this frame's onShadowPass() has already recorded draw calls referencing
+    ///          the CURRENTLY previewed cube/sphere/pipeline into the still-unsubmitted
+    ///          command buffer - destroying them right here would corrupt that recording
+    ///          before it's even been submitted, which no amount of waitIdle() can fix
+    ///          (there's nothing "in flight" yet to wait for). Applying it instead at the
+    ///          very start of the NEXT frame's onUpdate() - before that frame's own
+    ///          onShadowPass() records anything - makes the teardown/rebuild safe.
     /// @param renderer The renderer to instantiate against
     /// @param material The material to preview
     void previewMaterial(IRenderer& renderer, const std::shared_ptr<IMaterialAsset>& material);
 
-    /// @brief Switch to FlatPlane mode: show one texture/atlas as a pannable/zoomable
-    ///        world-space plane
+    /// @brief Queue switching to FlatPlane mode: show one texture/atlas as a
+    ///        pannable/zoomable world-space plane
+    /// @details Deferred - see previewMaterial()'s own doc comment for why.
     /// @param renderer The renderer to instantiate against
     /// @param bindFn Resolves and binds the texture to preview into this layer's own fresh
     ///               pipeline's "diffuseTexture" slot - same BindFn contract as
@@ -139,10 +174,21 @@ public:
     ///               building one of those for a list row can reuse it verbatim here
     void previewTexture(IRenderer& renderer, TexturePreviewWidget::BindFn bindFn);
 
-    /// @brief Switch to Particles mode: show one live-emitting particle emitter
+    /// @brief Queue switching to Particles mode: show one live-emitting particle emitter
+    /// @details Deferred - see previewMaterial()'s own doc comment for why.
     /// @param renderer The renderer to instantiate against
     /// @param emitterAsset The emitter to preview
     void previewParticleEmitter(IRenderer& renderer, const std::shared_ptr<IParticleEmitterAsset>& emitterAsset);
+
+private:
+    /// @brief The actual previewMaterial() logic, run once it's safe to (see its doc comment)
+    void applyPreviewMaterial(IRenderer& renderer, const std::shared_ptr<IMaterialAsset>& material);
+
+    /// @brief The actual previewTexture() logic, run once it's safe to (see its doc comment)
+    void applyPreviewTexture(IRenderer& renderer, const TexturePreviewWidget::BindFn& bindFn);
+
+    /// @brief The actual previewParticleEmitter() logic, run once it's safe to (see its doc comment)
+    void applyPreviewParticleEmitter(IRenderer& renderer, const std::shared_ptr<IParticleEmitterAsset>& emitterAsset);
 };
 
 } // namespace Aello::GUI

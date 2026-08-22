@@ -3,55 +3,50 @@
  * @author Shodan
  * @brief F2 debug menu window showing Logger::recentEntries()
  * @version 0.1
- * @date 2026-08-17
+ * @date 2026-08-23
  *
  * @copyright Copyright (c) 2026
  *
  */
 #pragma once
 
-#include "Aello_GUI/Containers/Window.hpp"
-#include "Aello_GUI/Core/PopupWindow.hpp"
-#include "Aello_GUI/Debug/DebugListView.hpp"
-
 #include <Aello/Core/Logger.hpp>
-#include <Aello/Resource/IFontAsset.hpp>
 
-#include <cstdint>
+#include <imgui.h>
+
 #include <format>
-#include <memory>
-#include <string>
-#include <vector>
 
 namespace Aello::GUI {
 
-/// @brief Popup window listing Logger::recentEntries(), newest last
-class LogWindow : public PopupWindow {
+/// @brief ImGui window listing Logger::recentEntries(), newest last, auto-
+///        scrolling to the bottom as long as the user hasn't scrolled away
+class LogWindow {
+private:
+    bool mOpen = false;
+
 public:
-    /// @param width The main window's width, in pixels
-    /// @param height The main window's height, in pixels
-    /// @param font Font for this window's own widgets - must outlive this window
-    LogWindow(uint32_t width, uint32_t height, std::shared_ptr<IFontAsset> font) : PopupWindow(width, height, font) {
-        constexpr glm::vec2 kSize(560.0f, 320.0f);
-        glm::vec2 pos((static_cast<float>(width) - kSize.x) * 0.5f, (static_cast<float>(height) - kSize.y) * 0.5f);
+    /// @brief Show the window - called by DebugMenuLayer's own "Log" button
+    void open() {
+        mOpen = true;
+    }
 
-        auto window = std::make_unique<Window>(mFont, "Log");
-        window->setRect(Rect{pos, kSize});
-        Window* windowPtr = window.get();
-        window->setOnClose([windowPtr]() {
-            windowPtr->setVisible(false);
-        });
+    /// @brief Draw the window if open - call once per frame from an
+    ///        ImGui-drawing layer's onRender(), before ImGuiLayer's own (see
+    ///        ImGuiLayer's doc comment on frame ordering)
+    void draw() {
+        if (not mOpen) return;
 
-        window->addChild(std::make_unique<DebugListView>(mFont, window->getContentRect(), [] {
-            std::vector<std::string> rows;
-            for (const LogEntry& entry : Logger::recentEntries())
-                rows.push_back(
-                    std::format("[{}] {}: {}", Logger::levelName(entry.level), entry.category, entry.message));
-            return rows;
-        }));
-
-        setRoot(std::move(window));
-        mRoot->setVisible(false);
+        ImGui::SetNextWindowSize(ImVec2(560.0f, 320.0f), ImGuiCond_FirstUseEver);
+        if (ImGui::Begin("Log", &mOpen)) {
+            ImGui::BeginChild("LogScroll", ImVec2(0.0f, 0.0f), false, ImGuiWindowFlags_HorizontalScrollbar);
+            for (const LogEntry& entry : Logger::recentEntries()) {
+                ImGui::TextUnformatted(
+                    std::format("[{}] {}: {}", Logger::levelName(entry.level), entry.category, entry.message).c_str());
+            }
+            if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) ImGui::SetScrollHereY(1.0f);
+            ImGui::EndChild();
+        }
+        ImGui::End();
     }
 };
 

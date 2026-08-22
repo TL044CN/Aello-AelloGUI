@@ -3,72 +3,68 @@
  * @author Shodan
  * @brief F2-toggled launcher for the debug inspector windows
  * @version 0.1
- * @date 2026-08-17
+ * @date 2026-08-23
  *
  * @copyright Copyright (c) 2026
  *
  */
 #pragma once
 
-#include "Aello_GUI/Core/GUILayer.hpp"
+#include "Aello_GUI/Debug/LogWindow.hpp"
+#include "Aello_GUI/Debug/MaterialDebugWindow.hpp"
+#include "Aello_GUI/Debug/PreviewWindow.hpp"
+#include "Aello_GUI/Debug/SpriteDebugWindow.hpp"
 
 #include <Aello/Event/InputEvent_fwd.hpp>
 #include <Aello/Renderer/ILayer.hpp>
-#include <Aello/Resource/Resource_fwd.hpp>
-
-#include <cstdint>
-#include <memory>
 
 namespace Aello::GUI {
 
-/// @brief F2 opens/closes a small launcher panel with one button per debug
-///        window; unlike a pause menu, does not freeze or swallow input for
-///        the app underneath - only F2 itself is intercepted, everything
-///        else forwards to the inner GUILayer, which only consumes input a
-///        debug widget currently has focus for (see GUILayer::onKeyboard()'s
-///        own doc comment)
-/// @details Owns its own internal GUI::GUILayer by composition, same shape as
-///          AelloArcade's PauseMenuLayer - every ILayer method below just
-///          forwards to it, existing purely so this one class can also
-///          intercept the raw F2 key.
+class AssetPreviewLayer;
+
+/// @brief F2 opens/closes a small ImGui launcher window with one button per
+///        debug window (Log/Sprites/Materials); unlike a pause menu, does not
+///        freeze or swallow input for the app underneath - input is only ever
+///        consumed by ImGuiLayer itself, based on ImGuiIO::WantCaptureMouse/
+///        WantCaptureKeyboard, not by this layer
+/// @details Must be pushed BEFORE ImGuiLayer (which must be pushed last) - see
+///          ImGuiLayer's own doc comment on frame ordering. Owns the three
+///          debug windows directly (LogWindow/SpriteDebugWindow/
+///          MaterialDebugWindow), each a plain draw()-per-frame helper, not
+///          an ILayer of its own - there's exactly one ImGui frame per
+///          application frame regardless of how many debug windows are open,
+///          so only ImGuiLayer itself needs layer-level frame bracketing.
 class DebugMenuLayer : public ILayer {
 private:
-    std::unique_ptr<GUILayer> mGuiLayer;
-    IWidget* mPanel = nullptr;
+    LogWindow mLogWindow;
+    SpriteDebugWindow mSpriteWindow;
+    PreviewWindow mPreviewWindow; ///< Declared before mMaterialWindow - see the constructor's init list
+    MaterialDebugWindow mMaterialWindow;
+    bool mMenuOpen = false;
 
 public:
-    /// @param width The main window's width, in pixels
-    /// @param height The main window's height, in pixels
-    /// @param font Font for this menu's own widget labels - must outlive this layer
-    /// @param logWindow Toggled by the "Log" button - must outlive this layer
-    /// @param spriteWindow Toggled by the "Sprites" button - must outlive this layer
-    /// @param materialWindow Toggled by the "Materials" button - must outlive this layer
-    DebugMenuLayer(uint32_t width, uint32_t height, std::shared_ptr<IFontAsset> font, IWidget* logWindow,
-                   IWidget* spriteWindow, IWidget* materialWindow);
+    /// @param resourceManager Forwarded to MaterialDebugWindow - must outlive
+    ///                        this layer
+    /// @param renderer Forwarded to MaterialDebugWindow - must outlive this
+    ///                 layer
+    /// @param previewLayer Forwarded to MaterialDebugWindow/PreviewWindow -
+    ///                     must outlive this layer
+    DebugMenuLayer(ResourceManager& resourceManager, IRenderer& renderer, AssetPreviewLayer& previewLayer);
 
     void onAttach(IRenderer& renderer) override;
 
     void onDetach() override;
 
-    void onDestroy(IRenderer& renderer) override;
-
     void onRender(IRenderer& renderer) override;
 
     void onUpdate(float deltaTime, IRenderer& renderer) override;
 
-    bool onCursorMove(const CursorEvent& event) override;
-
-    bool onMouseButton(const MouseButtonEvent& event) override;
-
-    bool onMouseScroll(const MouseScrollEvent& event) override;
-
-    bool onChar(const CharEvent& event) override;
-
-    bool onWindowResize(const WindowResizeEvent& event) override;
-
-    /// @brief F2 toggles the launcher panel and always consumes; every other
-    ///        key forwards to the inner GUILayer (see this class's own doc
-    ///        comment on why that's not a blanket swallow like PauseMenuLayer's)
+    /// @brief F2 toggles the launcher window (on press only) and is consumed;
+    ///        every other key is left unconsumed - ImGuiLayer (pushed after
+    ///        this layer, so it sees every key FIRST - see Application::
+    ///        onEvent()'s own doc comment on reverse dispatch order) has
+    ///        already had its chance to capture the key by the time this
+    ///        override even runs, so there is nothing left here to forward to
     bool onKeyboard(const KeyboardEvent& event) override;
 };
 

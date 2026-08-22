@@ -33,6 +33,22 @@ void AssetPreviewLayer::onDetach() {}
 
 void AssetPreviewLayer::onRender(IRenderer& /*renderer*/) {}
 
+bool AssetPreviewLayer::onCursorMove(const CursorEvent& /*event*/) {
+    return false;
+}
+
+bool AssetPreviewLayer::onMouseButton(const MouseButtonEvent& /*event*/) {
+    return false;
+}
+
+bool AssetPreviewLayer::onMouseScroll(const MouseScrollEvent& /*event*/) {
+    return false;
+}
+
+bool AssetPreviewLayer::onKeyboard(const KeyboardEvent& /*event*/) {
+    return false;
+}
+
 const std::shared_ptr<IRenderTarget>& AssetPreviewLayer::getRenderTarget() const {
     return mColorRenderTarget;
 }
@@ -83,6 +99,8 @@ void AssetPreviewLayer::onDestroy(IRenderer& renderer) {
 }
 
 void AssetPreviewLayer::teardownCurrent(IRenderer& renderer) {
+    renderer.waitIdle();
+
     if (mCube) {
         mCube->onDestroy(renderer);
         mCube.reset();
@@ -134,7 +152,13 @@ void AssetPreviewLayer::buildFlatQuad(float aspectRatio) {
     mFlatPipeline->uploadVertexBuffer(mFlatQuad);
 }
 
-void AssetPreviewLayer::previewMaterial(IRenderer& renderer, const std::shared_ptr<IMaterialAsset>& material) {
+void AssetPreviewLayer::previewMaterial(IRenderer& /*renderer*/, const std::shared_ptr<IMaterialAsset>& material) {
+    mPendingPreview = [this, material](IRenderer& r) {
+        applyPreviewMaterial(r, material);
+    };
+}
+
+void AssetPreviewLayer::applyPreviewMaterial(IRenderer& renderer, const std::shared_ptr<IMaterialAsset>& material) {
     teardownCurrent(renderer);
 
     mMaterial = material->instantiate(renderer, mColorRenderTarget.get());
@@ -145,9 +169,6 @@ void AssetPreviewLayer::previewMaterial(IRenderer& renderer, const std::shared_p
 
     bool counterClockwise = material->getFrontFace() == MeshDirection::CounterClockwise;
 
-    // The material's own resolved atlas region for its primary texture binding, not
-    // UVRect::identity() - otherwise an atlas-tiled material samples the WHOLE atlas
-    // image stretched over the cube/sphere instead of just its own tile.
     UVRect albedoRegion = mMaterial.getTextureRegion("AlbedoMap");
 
     RLitCube::ConstructionParams cubeParams;
@@ -171,7 +192,13 @@ void AssetPreviewLayer::previewMaterial(IRenderer& renderer, const std::shared_p
     mMode = AssetPreviewMode::Object3D;
 }
 
-void AssetPreviewLayer::previewTexture(IRenderer& renderer, TexturePreviewWidget::BindFn bindFn) {
+void AssetPreviewLayer::previewTexture(IRenderer& /*renderer*/, TexturePreviewWidget::BindFn bindFn) {
+    mPendingPreview = [this, bindFn](IRenderer& r) {
+        applyPreviewTexture(r, bindFn);
+    };
+}
+
+void AssetPreviewLayer::applyPreviewTexture(IRenderer& renderer, const TexturePreviewWidget::BindFn& bindFn) {
     teardownCurrent(renderer);
 
     auto vertexShader = renderer.loadShader(IShader::Stage::Vertex, "shaders/aello_gui_world_quad_vert.spv");
@@ -189,8 +216,15 @@ void AssetPreviewLayer::previewTexture(IRenderer& renderer, TexturePreviewWidget
     mMode = AssetPreviewMode::FlatPlane;
 }
 
-void AssetPreviewLayer::previewParticleEmitter(IRenderer& renderer,
+void AssetPreviewLayer::previewParticleEmitter(IRenderer& /*renderer*/,
                                                const std::shared_ptr<IParticleEmitterAsset>& emitterAsset) {
+    mPendingPreview = [this, emitterAsset](IRenderer& r) {
+        applyPreviewParticleEmitter(r, emitterAsset);
+    };
+}
+
+void AssetPreviewLayer::applyPreviewParticleEmitter(IRenderer& renderer,
+                                                    const std::shared_ptr<IParticleEmitterAsset>& emitterAsset) {
     teardownCurrent(renderer);
 
     auto vertexShader = renderer.loadShader(IShader::Stage::Vertex, "shaders/particle_vert.spv");
@@ -251,11 +285,14 @@ void AssetPreviewLayer::onShadowPass(IRenderer& renderer) {
     renderer.endOffscreenPass();
 }
 
-void AssetPreviewLayer::onUpdate(float deltaTime, IRenderer& /*renderer*/) {
-    updateCameraController(deltaTime);
+void AssetPreviewLayer::onUpdate(float deltaTime, IRenderer& renderer) {
+    if (mPendingPreview) {
+        auto pending = std::move(mPendingPreview);
+        mPendingPreview = nullptr;
+        pending(renderer);
+    }
 
-    // The light rig is fixed in world space (set once in onAttach()) rather than
-    // tracked relative to the camera - see its own comment there for why.
+    updateCameraController(deltaTime);
 
     if (mMode == AssetPreviewMode::Particles && mEmitter && mParticlePipeline) {
         mEmitter->onUpdate(deltaTime, *mParticlePipeline);

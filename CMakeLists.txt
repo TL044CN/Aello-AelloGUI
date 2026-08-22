@@ -49,16 +49,39 @@ endif()
 
 file(GLOB_RECURSE ${PROJECT_NAME}_SOURCE source/*.cpp)
 
-add_library(${PROJECT_NAME} SHARED ${${PROJECT_NAME}_SOURCE})
+# Dear ImGui (submodules/imgui, pinned to a tagged release of the "docking"
+# branch - see .gitmodules) - vendored source, compiled straight into
+# Aello_GUI rather than as its own CMake target, since upstream ships no
+# CMakeLists.txt of its own. Only the GLFW+Vulkan backends are built: this
+# engine has exactly one windowing/rendering backend today (see
+# is_compatible<VulkanRenderer, GLFWWindow> in VulkanRenderer.hpp), so the
+# other backends in submodules/imgui/backends would just be dead code.
+set(AELLO_GUI_IMGUI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/submodules/imgui")
+set(${PROJECT_NAME}_IMGUI_SOURCE
+    "${AELLO_GUI_IMGUI_DIR}/imgui.cpp"
+    "${AELLO_GUI_IMGUI_DIR}/imgui_draw.cpp"
+    "${AELLO_GUI_IMGUI_DIR}/imgui_tables.cpp"
+    "${AELLO_GUI_IMGUI_DIR}/imgui_widgets.cpp"
+    "${AELLO_GUI_IMGUI_DIR}/backends/imgui_impl_glfw.cpp"
+    "${AELLO_GUI_IMGUI_DIR}/backends/imgui_impl_vulkan.cpp"
+)
+
+add_library(${PROJECT_NAME} SHARED ${${PROJECT_NAME}_SOURCE} ${${PROJECT_NAME}_IMGUI_SOURCE})
 target_include_directories(${PROJECT_NAME} PRIVATE include/Aello_GUI)
 target_include_directories(${PROJECT_NAME} PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<BUILD_INTERFACE:${AELLO_GUI_IMGUI_DIR}>
+    $<BUILD_INTERFACE:${AELLO_GUI_IMGUI_DIR}/backends>
     $<INSTALL_INTERFACE:include>
 )
 
 target_link_libraries(${PROJECT_NAME} PUBLIC
     Aello::Engine
 )
+
+# imgui_impl_vulkan.cpp pulls in <vulkan/vulkan.h> and imgui_impl_glfw.cpp
+# pulls in <GLFW/glfw3.h> - both already public dependencies of Aello::Engine,
+# so no separate find_package() is needed here.
 
 set(AELLO_GUI_LOCAL_RPATH_ORIGIN "$ORIGIN")
 if(APPLE)
