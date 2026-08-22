@@ -93,6 +93,12 @@ void DebugListView::refreshRows() {
     }
 }
 
+bool DebugListView::onMouseScroll(const glm::vec2& pointPx, const MouseScrollEvent& event, IInputContext& input) {
+    if (not isVisible() || not isEnabled()) return false;
+    if (not mRect.contains(pointPx)) return false;
+    return mVerticalScrollBar->onMouseScroll(mVerticalScrollBar->getRect().center(), event, input);
+}
+
 void DebugListView::onUpdate(float deltaTime) {
     Panel::onUpdate(deltaTime);
 

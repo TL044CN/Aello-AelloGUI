@@ -36,6 +36,25 @@ glm::vec2 Label::getMinSize() const {
     return glm::vec2(Canvas::measureTextWidth(*mFont, mText), static_cast<float>(mFont->getPixelHeight()));
 }
 
+std::string Label::truncateToFit(const std::string& text, float maxWidthPx) const {
+    if (maxWidthPx <= 0.0f || Canvas::measureTextWidth(*mFont, text) <= maxWidthPx) return text;
+
+    static constexpr std::string_view ceEllipsis = "...";
+    float ellipsisWidth = Canvas::measureTextWidth(*mFont, ceEllipsis);
+    if (ellipsisWidth >= maxWidthPx) return std::string(ceEllipsis);
+
+    std::string truncated;
+    float width = 0.0f;
+    for (char codepoint : text) {
+        std::optional<GlyphInfo> glyph = mFont->findGlyph(codepoint);
+        float advance = glyph ? glyph->advancePx : 0.0f;
+        if (width + advance + ellipsisWidth > maxWidthPx) break;
+        truncated += codepoint;
+        width += advance;
+    }
+    return truncated + std::string(ceEllipsis);
+}
+
 void Label::rebuildText() {
     if (not mCanvas || not mRenderer) return;
 
@@ -44,8 +63,10 @@ void Label::rebuildText() {
         mTextRenderable.reset();
     }
 
+    std::string displayText = truncateToFit(mText, mRect.size.x);
+
     glm::vec2 baselineOrigin = mRect.position + glm::vec2(0.0f, mFont->getAscenderPx());
-    mTextRenderable = mCanvas->makeText(*mFont, mText, baselineOrigin);
+    mTextRenderable = mCanvas->makeText(*mFont, displayText, baselineOrigin);
     mTextRenderable->onInit(*mRenderer);
 }
 

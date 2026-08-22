@@ -47,6 +47,16 @@ private:
     ///        onAttach() and setRect()
     void rebuildText();
 
+    /// @brief Truncate `text`, appending an ellipsis, so it fits within `maxWidthPx` -
+    ///        returns `text` unchanged if it already fits, or if `maxWidthPx` isn't a
+    ///        real constraint (<= 0)
+    /// @details getMinSize() stays content-driven regardless (a sizer without a stretch
+    ///          factor still gets the label its full natural width) - this only affects
+    ///          what's actually drawn once a sizer has squeezed this label's rect
+    ///          narrower than that, so long text no longer overshoots into whatever's
+    ///          beside/after it.
+    std::string truncateToFit(const std::string& text, float maxWidthPx) const;
+
 public:
     /// @brief Construct a label
     /// @param font The font to render with - must outlive this label

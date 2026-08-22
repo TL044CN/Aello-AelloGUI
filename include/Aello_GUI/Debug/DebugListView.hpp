@@ -72,6 +72,11 @@ public:
     ///        IWidget::onUpdate()'s own doc comment), so this walks the
     ///        parent chain itself rather than polling a closed debug window
     void onUpdate(float deltaTime) override;
+
+    /// @brief Scroll vertically when the wheel is used anywhere over this view, not
+    ///        just while precisely over mVerticalScrollBar's own (narrow) track - see
+    ///        PreviewListView::onMouseScroll()'s own doc comment for the same fix there
+    bool onMouseScroll(const glm::vec2& pointPx, const MouseScrollEvent& event, IInputContext& input) override;
 };
 
 } // namespace Aello::GUI
