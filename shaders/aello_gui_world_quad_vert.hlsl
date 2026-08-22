@@ -20,9 +20,6 @@ cbuffer CameraBuffer : register(b0)
     float _padUp;
 };
 
-// World-space (camera-transformed) counterpart to aello_gui_screen_quad_vert.hlsl - used by
-// Aello::GUI::AssetPreviewLayer's flat-plane texture/atlas preview, which needs real
-// pan/zoom via camera movement rather than NDC placement.
 VSOutput main(VSInput input)
 {
     VSOutput output;
