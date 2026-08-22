@@ -17,8 +17,9 @@
 namespace Aello::GUI {
 
 AtlasThumbnailWidget::AtlasThumbnailWidget(const glm::vec2& size, std::shared_ptr<IPipeline> pipeline,
-                                           const UVRect& uvRect)
-    : mPreviewSize(size), mPipeline(std::move(pipeline)), mUVRect(uvRect) {}
+                                           const UVRect& uvRect, const glm::vec2& renderSize)
+    : mPreviewSize(size), mRenderSize(renderSize == glm::vec2(0.0f) ? size : renderSize),
+      mPipeline(std::move(pipeline)), mUVRect(uvRect) {}
 
 void AtlasThumbnailWidget::setRect(const Rect& rect) {
     IWidget::setRect(rect);
@@ -28,8 +29,11 @@ void AtlasThumbnailWidget::setRect(const Rect& rect) {
 void AtlasThumbnailWidget::rebuildQuad() {
     if (not mCanvas || not mRenderer) return;
     if (mQuad) mQuad->onDestroy(*mRenderer);
+    // Drawn at mRenderSize (the region's own aspect-correct footprint), centered
+    // within mRect - mRect itself stays the fixed layout box (see this class's own
+    // constructor doc comment).
     mQuad = std::make_unique<RScreenQuad>(mPipeline, mCanvas->toNdcPoint(mRect.center()),
-                                          mCanvas->toNdcSize(mRect.size), mUVRect);
+                                          mCanvas->toNdcSize(mRenderSize), mUVRect);
     mQuad->onInit(*mRenderer);
 }
 

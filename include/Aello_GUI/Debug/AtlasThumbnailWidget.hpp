@@ -28,6 +28,7 @@ namespace Aello::GUI {
 class AtlasThumbnailWidget : public IWidget {
 private:
     glm::vec2 mPreviewSize;
+    glm::vec2 mRenderSize;
     std::shared_ptr<IPipeline> mPipeline;
     UVRect mUVRect;
     std::unique_ptr<RScreenQuad> mQuad;
@@ -38,11 +39,20 @@ private:
     void rebuildQuad();
 
 public:
-    /// @param size This widget's fixed size - also its getMinSize()
+    /// @param size This widget's fixed layout size - also its getMinSize(). The
+    ///              region is drawn at renderSize, centered within this box, rather
+    ///              than stretched to fill it - so uniform-height rows still work
+    ///              even though sources have different aspect ratios.
     /// @param pipeline The shared pipeline to draw with - must already have its atlas
     ///                 texture bound, and must outlive this widget
     /// @param uvRect The region of the pipeline's bound atlas texture to show
-    AtlasThumbnailWidget(const glm::vec2& size, std::shared_ptr<IPipeline> pipeline, const UVRect& uvRect);
+    /// @param renderSize The size to actually draw the region at (its own
+    ///                   aspect-correct footprint, from whatever computed it into
+    ///                   the shared atlas - see DebugPreviewAtlas::addSource()'s
+    ///                   caller) - defaults to `size` for a caller with nothing
+    ///                   better to offer
+    AtlasThumbnailWidget(const glm::vec2& size, std::shared_ptr<IPipeline> pipeline, const UVRect& uvRect,
+                         const glm::vec2& renderSize = glm::vec2(0.0f));
 
     glm::vec2 getMinSize() const override {
         return mPreviewSize;

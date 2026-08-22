@@ -27,8 +27,22 @@ void TexturePreviewWidget::setRect(const Rect& rect) {
 void TexturePreviewWidget::rebuildQuad() {
     if (not mCanvas || not mRenderer || not mPipeline) return;
     if (mQuad) mQuad->onDestroy(*mRenderer);
-    mQuad = std::make_unique<RScreenQuad>(mPipeline, mCanvas->toNdcPoint(mRect.center()),
-                                          mCanvas->toNdcSize(mRect.size), mUVRect);
+
+    // Fit the shown region within mRect while preserving ITS pixel aspect ratio
+    // (texture dimensions times the UV sub-rect's own scale), rather than stretching
+    // it to exactly fill mRect - a non-square texture/region would otherwise squash.
+    glm::vec2 size = mRect.size;
+    if (mTexture) {
+        float regionWidth = static_cast<float>(mTexture->getWidth()) * mUVRect.scale.x;
+        float regionHeight = static_cast<float>(mTexture->getHeight()) * mUVRect.scale.y;
+        if (regionWidth > 0.0f && regionHeight > 0.0f) {
+            float fitScale = std::min(mRect.size.x / regionWidth, mRect.size.y / regionHeight);
+            size = glm::vec2(regionWidth, regionHeight) * fitScale;
+        }
+    }
+
+    mQuad = std::make_unique<RScreenQuad>(mPipeline, mCanvas->toNdcPoint(mRect.center()), mCanvas->toNdcSize(size),
+                                          mUVRect);
     mQuad->onInit(*mRenderer);
 }
 

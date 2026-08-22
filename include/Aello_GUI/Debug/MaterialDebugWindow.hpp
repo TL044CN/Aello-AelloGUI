@@ -65,7 +65,21 @@ private:
                               ///< registered) - resolves to UVRect::identity()
         std::string caption;
         std::function<void()> onClick;
+        /// @brief This row's source-aspect-correct display size, from fitToBox() -
+        ///        zero (default, for a row with no atlasKey) falls back to the
+        ///        preview box in PreviewListView::Entry::renderSize's own default
+        glm::vec2 renderSize = glm::vec2(0.0f);
     };
+
+    /// @brief Largest size that fits within `box` while preserving `pixelWidth`/
+    ///        `pixelHeight`'s own aspect ratio - used both as addSource()'s
+    ///        downscale target (so packed pixels aren't pre-distorted) and as the
+    ///        row's actual PreviewListView::Entry::renderSize
+    static glm::vec2 fitToBox(uint32_t pixelWidth, uint32_t pixelHeight, const glm::vec2& box) {
+        if (pixelWidth == 0 || pixelHeight == 0) return box;
+        float scale = std::min(box.x / static_cast<float>(pixelWidth), box.y / static_cast<float>(pixelHeight));
+        return glm::vec2(static_cast<float>(pixelWidth), static_cast<float>(pixelHeight)) * scale;
+    }
 
     /// @brief Resolve a material's "diffuseTexture" binding into a packable texture plus a
     ///        dedup key - either the direct file it names, or a cropped copy of the atlas
@@ -127,34 +141,41 @@ public:
         //     each row's caption/click-handler - deferring the row's final UVRect until the
         //     atlas is actually packed, below.
         DebugPreviewAtlas debugAtlas;
-        glm::uvec2 previewSizePx(static_cast<uint32_t>(kPreviewSize.x), static_cast<uint32_t>(kPreviewSize.y));
-        glm::uvec2 atlasPreviewSizePx(static_cast<uint32_t>(kAtlasPreviewSize.x),
-                                      static_cast<uint32_t>(kAtlasPreviewSize.y));
 
         std::vector<PendingRow> materialRows;
         for (const auto& material : resourceManager.getLoaded<IMaterialAsset>()) {
             auto [key, texture] = resolveMaterialTexture(material, resourceManager);
-            if (texture) debugAtlas.addSource(key, texture, previewSizePx);
-            materialRows.push_back(
-                PendingRow{key, material->getPath().string(), [material, &renderer, &previewLayer, previewPanel]() {
-                               previewLayer.previewMaterial(renderer, material);
-                               previewLayer.setActive(true);
-                               previewPanel->setVisible(true);
-                           }});
+            glm::vec2 renderSize = kPreviewSize;
+            if (texture) {
+                renderSize = fitToBox(texture->getWidth(), texture->getHeight(), kPreviewSize);
+                debugAtlas.addSource(
+                    key, texture, glm::uvec2(static_cast<uint32_t>(renderSize.x), static_cast<uint32_t>(renderSize.y)));
+            }
+            materialRows.push_back(PendingRow{key, material->getPath().string(),
+                                              [material, &renderer, &previewLayer, previewPanel]() {
+                                                  previewLayer.previewMaterial(renderer, material);
+                                                  previewLayer.setActive(true);
+                                                  previewPanel->setVisible(true);
+                                              },
+                                              renderSize});
         }
 
         std::vector<PendingRow> textureRows;
         for (const auto& texture : resourceManager.getLoaded<ITextureAsset>()) {
             std::string key = texture->getPath().string();
-            debugAtlas.addSource(key, texture, previewSizePx);
-            textureRows.push_back(PendingRow{key, key, [texture, &renderer, &previewLayer, previewPanel]() {
+            glm::vec2 renderSize = fitToBox(texture->getWidth(), texture->getHeight(), kPreviewSize);
+            debugAtlas.addSource(key, texture,
+                                 glm::uvec2(static_cast<uint32_t>(renderSize.x), static_cast<uint32_t>(renderSize.y)));
+            textureRows.push_back(PendingRow{key, key,
+                                             [texture, &renderer, &previewLayer, previewPanel]() {
                                                  previewLayer.previewTexture(renderer, [texture](IPipeline& pipeline) {
                                                      return texture->instantiate(pipeline, "diffuseTexture",
                                                                                  ITexture::Filter::Nearest);
                                                  });
                                                  previewLayer.setActive(true);
                                                  previewPanel->setVisible(true);
-                                             }});
+                                             },
+                                             renderSize});
         }
 
         std::vector<PendingRow> atlasRows;
@@ -166,30 +187,39 @@ public:
             auto wholeCanvas =
                 std::make_shared<ITextureAsset>(atlas->getWidth(), atlas->getHeight(), ITexture::Format::RGBA8,
                                                 *atlas->getPixels(), resourceManager.getImageDecoders());
-            debugAtlas.addSource(key, wholeCanvas, atlasPreviewSizePx);
-            atlasRows.push_back(
-                PendingRow{key, atlas->getPath().string(), [atlas, &renderer, &previewLayer, previewPanel]() {
-                               previewLayer.previewTexture(renderer, [atlas](IPipeline& pipeline) {
-                                   return atlas->instantiate(pipeline, "diffuseTexture", ITexture::Filter::Nearest);
-                               });
-                               previewLayer.setActive(true);
-                               previewPanel->setVisible(true);
-                           }});
+            glm::vec2 renderSize = fitToBox(atlas->getWidth(), atlas->getHeight(), kAtlasPreviewSize);
+            debugAtlas.addSource(key, wholeCanvas,
+                                 glm::uvec2(static_cast<uint32_t>(renderSize.x), static_cast<uint32_t>(renderSize.y)));
+            atlasRows.push_back(PendingRow{key, atlas->getPath().string(),
+                                           [atlas, &renderer, &previewLayer, previewPanel]() {
+                                               previewLayer.previewTexture(renderer, [atlas](IPipeline& pipeline) {
+                                                   return atlas->instantiate(pipeline, "diffuseTexture",
+                                                                             ITexture::Filter::Nearest);
+                                               });
+                                               previewLayer.setActive(true);
+                                               previewPanel->setVisible(true);
+                                           },
+                                           renderSize});
         }
 
         std::vector<PendingRow> particleRows;
         for (const auto& emitter : resourceManager.getLoaded<IParticleEmitterAsset>()) {
             std::string key;
+            glm::vec2 renderSize = kPreviewSize;
             if (auto textureAsset = emitter->getData()->textureAsset) {
                 key = textureAsset->getPath().string();
-                debugAtlas.addSource(key, textureAsset, previewSizePx);
+                renderSize = fitToBox(textureAsset->getWidth(), textureAsset->getHeight(), kPreviewSize);
+                debugAtlas.addSource(
+                    key, textureAsset,
+                    glm::uvec2(static_cast<uint32_t>(renderSize.x), static_cast<uint32_t>(renderSize.y)));
             }
-            particleRows.push_back(
-                PendingRow{key, emitter->getPath().string(), [emitter, &renderer, &previewLayer, previewPanel]() {
-                               previewLayer.previewParticleEmitter(renderer, emitter);
-                               previewLayer.setActive(true);
-                               previewPanel->setVisible(true);
-                           }});
+            particleRows.push_back(PendingRow{key, emitter->getPath().string(),
+                                              [emitter, &renderer, &previewLayer, previewPanel]() {
+                                                  previewLayer.previewParticleEmitter(renderer, emitter);
+                                                  previewLayer.setActive(true);
+                                                  previewPanel->setVisible(true);
+                                              },
+                                              renderSize});
         }
 
         // --- Phase 2: pack, then resolve every row's final UVRect and hand the shared
@@ -203,6 +233,7 @@ public:
                 PreviewListView::Entry entry;
                 entry.caption = std::move(row.caption);
                 entry.uvRect = row.atlasKey.empty() ? UVRect::identity() : debugAtlas.getRegion(row.atlasKey);
+                entry.renderSize = row.renderSize;
                 entry.onClick = std::move(row.onClick);
                 entries.push_back(std::move(entry));
             }

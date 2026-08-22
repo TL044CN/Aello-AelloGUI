@@ -65,10 +65,14 @@ void AssetPreviewLayer::onAttach(IRenderer& renderer) {
     mOrbitController = controller.get();
     setCameraController(std::move(controller));
 
+    // Fixed world-space positions around the previewed object, not the camera - a
+    // rig that tracks the camera stays near head-on to whatever's visible regardless
+    // of orbit angle, which reads as flat/shadowless. Key light upper-front-right,
+    // dimmer fill opposite/lower, so orbiting reveals real highlight/shadow movement.
     auto lights = std::make_shared<LightSet>();
-    lights->lights.push_back(std::make_shared<PointLight>(glm::vec3(0.0f), glm::vec3(1.0f), 1.5f, 20.0f));
+    lights->lights.push_back(std::make_shared<PointLight>(glm::vec3(3.0f, 4.0f, 3.0f), glm::vec3(1.0f), 1.5f, 20.0f));
     lights->lights.push_back(
-        std::make_shared<PointLight>(glm::vec3(0.0f), glm::vec3(0.6f, 0.65f, 0.75f), 0.75f, 20.0f));
+        std::make_shared<PointLight>(glm::vec3(-3.0f, 1.5f, -2.5f), glm::vec3(0.6f, 0.65f, 0.75f), 0.75f, 20.0f));
     setLights(std::move(lights));
 
     setActive(false);
@@ -103,13 +107,18 @@ void AssetPreviewLayer::teardownCurrent(IRenderer& renderer) {
     mMode = AssetPreviewMode::None;
 }
 
-void AssetPreviewLayer::buildFlatQuad() {
-    constexpr float kSize = 2.0f;
-    float half = kSize * 0.5f;
-    glm::vec3 topLeft(-half, half, 0.0f);
-    glm::vec3 topRight(half, half, 0.0f);
-    glm::vec3 bottomRight(half, -half, 0.0f);
-    glm::vec3 bottomLeft(-half, -half, 0.0f);
+void AssetPreviewLayer::buildFlatQuad(float aspectRatio) {
+    // Fits within a ceSize x ceSize footprint while preserving the texture's own
+    // aspect ratio, rather than stretching it to fill a fixed square.
+    constexpr float ceSize = 2.0f;
+    glm::vec2 extent =
+        aspectRatio >= 1.0f ? glm::vec2(ceSize, ceSize / aspectRatio) : glm::vec2(ceSize * aspectRatio, ceSize);
+    float halfX = extent.x * 0.5f;
+    float halfY = extent.y * 0.5f;
+    glm::vec3 topLeft(-halfX, halfY, 0.0f);
+    glm::vec3 topRight(halfX, halfY, 0.0f);
+    glm::vec3 bottomRight(halfX, -halfY, 0.0f);
+    glm::vec3 bottomLeft(-halfX, -halfY, 0.0f);
 
     QuadVertex vertices[6] = {
         {topLeft, {0.0f, 0.0f}}, {topRight, {1.0f, 0.0f}},    {bottomRight, {1.0f, 1.0f}},
@@ -136,12 +145,17 @@ void AssetPreviewLayer::previewMaterial(IRenderer& renderer, const std::shared_p
 
     bool counterClockwise = material->getFrontFace() == MeshDirection::CounterClockwise;
 
+    // The material's own resolved atlas region for its primary texture binding, not
+    // UVRect::identity() - otherwise an atlas-tiled material samples the WHOLE atlas
+    // image stretched over the cube/sphere instead of just its own tile.
+    UVRect albedoRegion = mMaterial.getTextureRegion("AlbedoMap");
+
     RLitCube::ConstructionParams cubeParams;
     cubeParams.center = glm::vec3(0.0f);
     cubeParams.size = kCubeSize;
-    cubeParams.sideUVRect = UVRect::identity();
-    cubeParams.topUVRect = UVRect::identity();
-    cubeParams.bottomUVRect = UVRect::identity();
+    cubeParams.sideUVRect = albedoRegion;
+    cubeParams.topUVRect = albedoRegion;
+    cubeParams.bottomUVRect = albedoRegion;
     cubeParams.yawRadians = 0.0f;
     cubeParams.tileRepeatX = 1;
     cubeParams.tileRepeatY = 1;
@@ -150,10 +164,8 @@ void AssetPreviewLayer::previewMaterial(IRenderer& renderer, const std::shared_p
     mCube = std::make_unique<RLitCube>(cubeParams, desc);
     mCube->onInit(renderer);
 
-    mSphere = std::make_unique<RLitSphere>(
-        desc, glm::vec3(0.0f), kSphereRadius, UVRect::identity(), 16, 24,
-        counterClockwise
-    );
+    mSphere =
+        std::make_unique<RLitSphere>(desc, glm::vec3(0.0f), kSphereRadius, albedoRegion, 16, 24, counterClockwise);
     mSphere->onInit(renderer);
 
     mMode = AssetPreviewMode::Object3D;
@@ -167,8 +179,12 @@ void AssetPreviewLayer::previewTexture(IRenderer& renderer, TexturePreviewWidget
     auto desc = PipelineDesc{}.withShader(vertexShader).withShader(fragmentShader).withCullMode(CullMode::None);
     mFlatPipeline = renderer.createOffscreenPipeline(desc, *mColorRenderTarget);
 
-    buildFlatQuad();
+    // Bind first so the quad can be sized from the texture's own aspect ratio.
     if (bindFn) mFlatTexture = bindFn(*mFlatPipeline);
+    float aspectRatio =
+        mFlatTexture ? static_cast<float>(mFlatTexture->getWidth()) / static_cast<float>(mFlatTexture->getHeight())
+                     : 1.0f;
+    buildFlatQuad(aspectRatio);
 
     mMode = AssetPreviewMode::FlatPlane;
 }
@@ -180,12 +196,12 @@ void AssetPreviewLayer::previewParticleEmitter(IRenderer& renderer,
     auto vertexShader = renderer.loadShader(IShader::Stage::Vertex, "shaders/particle_vert.spv");
     auto fragmentShader = renderer.loadShader(IShader::Stage::Fragment, "shaders/particle_frag.spv");
     auto desc = PipelineDesc{}
-        .withShader(vertexShader)
-        .withShader(fragmentShader)
-        .withBlendMode(emitterAsset->getData()->blendMode)
-        .withCullMode(CullMode::None)
-        .withDepthWrite(false)
-        .withInstanceAttributeCount(3);
+                    .withShader(vertexShader)
+                    .withShader(fragmentShader)
+                    .withBlendMode(emitterAsset->getData()->blendMode)
+                    .withCullMode(CullMode::None)
+                    .withDepthWrite(false)
+                    .withInstanceAttributeCount(3);
     mParticlePipeline = renderer.createOffscreenPipeline(desc, *mColorRenderTarget);
 
     mEmitter = std::make_unique<RParticleEmitter>(mParticlePipeline->getDescriptor(), glm::vec3(0.0f), emitterAsset);
@@ -238,17 +254,8 @@ void AssetPreviewLayer::onShadowPass(IRenderer& renderer) {
 void AssetPreviewLayer::onUpdate(float deltaTime, IRenderer& /*renderer*/) {
     updateCameraController(deltaTime);
 
-    if (auto* camera = getCamera()) {
-        if (auto* lights = getLights()) {
-            auto points = lights->pointLights();
-            if (points.size() >= 2) {
-                constexpr float kLightOffset = 3.0f;
-                glm::vec3 base = camera->getPosition();
-                points[0]->position = base + camera->getRight() * kLightOffset + camera->getUp() * kLightOffset;
-                points[1]->position = base - camera->getRight() * kLightOffset;
-            }
-        }
-    }
+    // The light rig is fixed in world space (set once in onAttach()) rather than
+    // tracked relative to the camera - see its own comment there for why.
 
     if (mMode == AssetPreviewMode::Particles && mEmitter && mParticlePipeline) {
         mEmitter->onUpdate(deltaTime, *mParticlePipeline);

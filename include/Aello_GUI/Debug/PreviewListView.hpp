@@ -38,6 +38,10 @@ public:
     /// @brief One row's worth of preview data
     struct Entry {
         UVRect uvRect = UVRect::identity(); ///< This row's region within atlasHandle's texture
+        /// @brief The region's own aspect-correct footprint - drawn at this size,
+        ///        centered within the row's fixed preview box, instead of stretched
+        ///        to fill it. Zero (default) falls back to the preview box itself.
+        glm::vec2 renderSize = glm::vec2(0.0f);
         std::string caption;
 
         /// @brief Fired when this row is clicked (press, then release still inside) - unset
@@ -89,6 +93,14 @@ public:
     ///        ancestor is visible - see DebugListView::onUpdate()'s own doc
     ///        comment for why
     void onUpdate(float deltaTime) override;
+
+    /// @brief Scroll the list when the wheel is used anywhere over it, not just while
+    ///        precisely over the (narrow) ScrollBar's own track
+    /// @details The default tree-dispatch (IWidget::onMouseScroll()) would only forward
+    ///          to mScrollBar if `pointPx` already falls inside its own thin rect - this
+    ///          overrides that so hovering any row scrolls the list, matching how a
+    ///          scrollable list is expected to behave.
+    bool onMouseScroll(const glm::vec2& pointPx, const MouseScrollEvent& event, IInputContext& input) override;
 };
 
 } // namespace Aello::GUI

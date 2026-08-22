@@ -53,8 +53,9 @@ void PreviewListView::rebuildSlot(std::size_t slotIndex, std::size_t entryIndex)
     row->setRect(Rect{glm::vec2(mRect.position.x, mRect.position.y + static_cast<float>(slotIndex) * rowHeight),
                       glm::vec2(mRowWidthPx, rowHeight)});
     row->setSizer(std::make_unique<BoxSizer>(Orientation::Horizontal));
-    row->addChild(std::make_unique<AtlasThumbnailWidget>(mPreviewSize, mAtlasHandle.pipeline, entry.uvRect), 0.0f,
-                  kRowBorderPx);
+    row->addChild(
+        std::make_unique<AtlasThumbnailWidget>(mPreviewSize, mAtlasHandle.pipeline, entry.uvRect, entry.renderSize),
+        0.0f, kRowBorderPx);
     row->addChild(std::make_unique<Label>(mFont, entry.caption), 1.0f, kRowBorderPx);
     if (entry.onClick) row->setOnClick(entry.onClick);
 
@@ -80,6 +81,16 @@ void PreviewListView::refreshSlots() {
 void PreviewListView::onAttach(Canvas& canvas, IRenderer& renderer) {
     Panel::onAttach(canvas, renderer);
     refreshSlots();
+}
+
+bool PreviewListView::onMouseScroll(const glm::vec2& pointPx, const MouseScrollEvent& event, IInputContext& input) {
+    if (not isVisible() || not isEnabled()) return false;
+    if (not mRect.contains(pointPx)) return false;
+    // Route through mScrollBar's own onMouseScroll (reusing its step/clamp logic and
+    // mOnScroll callback) rather than duplicating it - passing its own center
+    // guarantees its internal `mRect.contains(pointPx)` check passes regardless of
+    // where over the list the cursor actually is.
+    return mScrollBar->onMouseScroll(mScrollBar->getRect().center(), event, input);
 }
 
 void PreviewListView::onUpdate(float deltaTime) {

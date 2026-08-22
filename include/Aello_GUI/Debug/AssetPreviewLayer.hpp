@@ -82,7 +82,10 @@ private:
     /// @brief Build mFlatQuad's (position, uv) vertex data against mFlatPipeline - the same
     ///        shape as Aello::RTexturedQuad's own, minus texture ownership (previewTexture()'s
     ///        caller binds the texture externally via its BindFn instead)
-    void buildFlatQuad();
+    /// @param aspectRatio The bound texture's width/height - the quad is sized to fit
+    ///                    within a fixed footprint while preserving this ratio, rather
+    ///                    than stretching the texture to a fixed square
+    void buildFlatQuad(float aspectRatio);
 
 public:
     /// @param previewWidthPx Fixed width of the offscreen render target, in pixels
