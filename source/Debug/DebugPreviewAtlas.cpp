@@ -55,6 +55,8 @@ void DebugPreviewAtlas::addSource(const std::string& key, const std::shared_ptr<
 }
 
 DebugPreviewAtlasHandle DebugPreviewAtlas::build(IRenderer& renderer) {
+    if (mSources.empty()) return DebugPreviewAtlasHandle{};
+
     PackedAtlas packed = packTextures(mSources);
     mRegions = std::move(packed.regions);
 
