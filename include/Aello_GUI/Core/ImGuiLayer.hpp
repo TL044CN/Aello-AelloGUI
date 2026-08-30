@@ -13,6 +13,11 @@
 #include <Aello/Event/InputEvent_fwd.hpp>
 #include <Aello/Renderer/ILayer.hpp>
 
+#include <filesystem>
+#include <vector>
+
+struct ImFont;
+
 namespace Aello {
 
 class IWindow;
@@ -47,12 +52,24 @@ class ImGuiLayer : public ILayer {
 private:
     IWindow* mWindow = nullptr;
     bool mInitialized = false;
+    std::vector<std::filesystem::path> mExtraFontPaths;
+    std::vector<ImFont*> mExtraFonts; ///< Same order as mExtraFontPaths, populated in onAttach()
 
 public:
     /// @param window The application's window - must outlive this layer, and
     ///                must be a GLFWWindow (this layer talks to GLFW/Vulkan
     ///                directly, same restriction VulkanRenderer itself has)
-    explicit ImGuiLayer(IWindow& window);
+    /// @param extraFontPaths Extra TTF/OTF fonts to load alongside ImGui's own
+    ///                       default font (which stays loaded and remains the
+    ///                       app's default - these are additional, retrieved
+    ///                       via getExtraFonts() for a caller to ImGui::PushFont()
+    ///                       selectively, e.g. AelloEdit's viewport gizmo labels).
+    ///                       Paths are resolved the same way every other
+    ///                       relative asset path in this app is (relative to
+    ///                       the process's own CWD/build output dir). Empty by
+    ///                       default - no behavior change for a caller that
+    ///                       doesn't pass any.
+    explicit ImGuiLayer(IWindow& window, std::vector<std::filesystem::path> extraFontPaths = {});
 
     ~ImGuiLayer() override;
 
@@ -90,6 +107,14 @@ public:
 
     /// @copydoc onKeyboard
     bool onChar(const CharEvent& event) override;
+
+    /// @brief Get the fonts loaded from the constructor's extraFontPaths, in
+    ///        the same order - empty (not yet loaded) until onAttach() has run.
+    ///        A returned font is never the default - a caller must
+    ///        ImGui::PushFont(font)/PopFont() around whatever it draws with it
+    const std::vector<ImFont*>& getExtraFonts() const {
+        return mExtraFonts;
+    }
 };
 
 } // namespace Aello::GUI

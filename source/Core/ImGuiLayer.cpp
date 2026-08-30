@@ -12,6 +12,7 @@
 
 #include <Aello/Core/Exceptions.hpp>
 #include <Aello/Core/IWindow.hpp>
+#include <Aello/Core/Logger.hpp>
 #include <Aello/Event/CharEvent.hpp>
 #include <Aello/Event/CursorEvent.hpp>
 #include <Aello/Event/KeyboardEvent.hpp>
@@ -45,7 +46,8 @@ void checkVulkanResult(VkResult result) {
 
 namespace Aello::GUI {
 
-ImGuiLayer::ImGuiLayer(IWindow& window) : mWindow(&window) {}
+ImGuiLayer::ImGuiLayer(IWindow& window, std::vector<std::filesystem::path> extraFontPaths)
+    : mWindow(&window), mExtraFontPaths(std::move(extraFontPaths)) {}
 
 ImGuiLayer::~ImGuiLayer() = default;
 
@@ -61,6 +63,19 @@ void ImGuiLayer::onAttach(IRenderer& renderer) {
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
     ImGui::StyleColorsDark();
+
+    if (not mExtraFontPaths.empty()) {
+        // Keep the default font as index 0/the app-wide default - an extra
+        // font is only ever selected explicitly via ImGui::PushFont(), never
+        // implicitly by being the first one added (see this class's own
+        // ImFontAtlas ordering note in its header).
+        io.Fonts->AddFontDefault();
+        for (const std::filesystem::path& path : mExtraFontPaths) {
+            ImFont* font = io.Fonts->AddFontFromFileTTF(path.string().c_str(), 16.0f);
+            if (not font) AELLO_LOG_WARNING("ImGuiLayer", "Failed to load font '{}'", path.string());
+            mExtraFonts.push_back(font); // still push nullptr - keeps index alignment with mExtraFontPaths
+        }
+    }
 
     // install_callbacks=false: this layer feeds ImGui's IO itself (see this
     // class's own doc comment) instead of letting the backend install raw
