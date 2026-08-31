@@ -167,7 +167,7 @@ void AssetPreviewLayer::applyPreviewMaterial(IRenderer& renderer, const std::sha
     constexpr float kSphereRadius = 0.9f;
     auto desc = mMaterial.pipeline->getDescriptor();
 
-    bool counterClockwise = material->getFrontFace() == MeshDirection::CounterClockwise;
+    bool counterClockwise = material->getFrontFace() == WindingOrder::CounterClockwise;
 
     UVRect albedoRegion = mMaterial.getTextureRegion("AlbedoMap");
 
