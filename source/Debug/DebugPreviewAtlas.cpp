@@ -63,8 +63,8 @@ DebugPreviewAtlasHandle DebugPreviewAtlas::build(IRenderer& renderer) {
     // Same shader pair Canvas::createTexturePreviewPipeline() uses, reused directly here
     // rather than through a Canvas& - this method touches no Canvas state, and a live
     // Canvas doesn't exist yet at the point in app startup this is called from.
-    auto vertexShader = renderer.loadShader(IShader::Stage::Vertex, "shaders/aello_gui_screen_quad_vert.spv");
-    auto fragmentShader = renderer.loadShader(IShader::Stage::Fragment, "shaders/aello_gui_drag_quad_frag.spv");
+    auto vertexShader = renderer.loadShader(IShader::Stage::Vertex, AssetId{"shader.aello_gui_screen_quad_vert"});
+    auto fragmentShader = renderer.loadShader(IShader::Stage::Fragment, AssetId{"shader.aello_gui_drag_quad_frag"});
     PipelineDesc desc = PipelineDesc{}
                             .withShader(vertexShader)
                             .withShader(fragmentShader)

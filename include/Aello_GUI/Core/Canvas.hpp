@@ -89,7 +89,8 @@ public:
     /// @brief Load Aello_GUI's bundled chrome shaders, create this canvas's
     /// pipelines,
     ///        and bind `defaultFont`'s glyph atlas into the shared text pipeline
-    /// @details Shaders are loaded from "shaders/aello_gui_*.spv".
+    /// @details Shaders are loaded by AssetId ("shader.aello_gui_*"), resolved
+    ///          through the renderer's ResourceManager.
     ///
     ///          `defaultFont`'s glyph atlas is bound into this canvas's ONE
     ///          text pipeline (Aello::IFontAsset::instantiate() binds into a

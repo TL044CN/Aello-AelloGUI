@@ -22,13 +22,13 @@ void Canvas::init(IRenderer& renderer, uint32_t windowWidth, uint32_t windowHeig
     mWindowHeight = windowHeight;
 
     auto screenVertexShader = renderer.loadShader(
-        IShader::Stage::Vertex, "shaders/aello_gui_screen_quad_vert.spv"
+        IShader::Stage::Vertex, AssetId{"shader.aello_gui_screen_quad_vert"}
     );
     auto solidFragmentShader = renderer.loadShader(
-        IShader::Stage::Fragment, "shaders/aello_gui_screen_quad_solid_frag.spv"
+        IShader::Stage::Fragment, AssetId{"shader.aello_gui_screen_quad_solid_frag"}
     );
     auto textFragmentShader = renderer.loadShader(
-        IShader::Stage::Fragment, "shaders/aello_gui_text_frag.spv"
+        IShader::Stage::Fragment, AssetId{"shader.aello_gui_text_frag"}
     );
 
     mSolidPipelineDesc = PipelineDesc{}
@@ -49,10 +49,10 @@ void Canvas::init(IRenderer& renderer, uint32_t windowWidth, uint32_t windowHeig
     mGlyphAtlasTexture = defaultFont.instantiate(*mTextPipeline, "glyphAtlas");
 
     auto dragQuadVertexShader = renderer.loadShader(
-        IShader::Stage::Vertex, "shaders/aello_gui_drag_quad_vert.spv"
+        IShader::Stage::Vertex, AssetId{"shader.aello_gui_drag_quad_vert"}
     );
     auto dragQuadFragmentShader = renderer.loadShader(
-        IShader::Stage::Fragment, "shaders/aello_gui_drag_quad_frag.spv"
+        IShader::Stage::Fragment, AssetId{"shader.aello_gui_drag_quad_frag"}
     );
 
     mDragQuadPipelineDesc = PipelineDesc{}
@@ -66,10 +66,10 @@ void Canvas::init(IRenderer& renderer, uint32_t windowWidth, uint32_t windowHeig
 
 std::shared_ptr<IPipeline> Canvas::createTexturePreviewPipeline(IRenderer& renderer) const {
     auto vertexShader = renderer.loadShader(
-        IShader::Stage::Vertex, "shaders/aello_gui_screen_quad_vert.spv"
+        IShader::Stage::Vertex, AssetId{"shader.aello_gui_screen_quad_vert"}
     );
     auto fragmentShader = renderer.loadShader(
-        IShader::Stage::Fragment, "shaders/aello_gui_drag_quad_frag.spv"
+        IShader::Stage::Fragment, AssetId{"shader.aello_gui_drag_quad_frag"}
     );
     PipelineDesc desc = PipelineDesc{}
         .withShader(vertexShader)

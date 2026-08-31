@@ -201,8 +201,8 @@ void AssetPreviewLayer::previewTexture(IRenderer& /*renderer*/, TexturePreviewWi
 void AssetPreviewLayer::applyPreviewTexture(IRenderer& renderer, const TexturePreviewWidget::BindFn& bindFn) {
     teardownCurrent(renderer);
 
-    auto vertexShader = renderer.loadShader(IShader::Stage::Vertex, "shaders/aello_gui_world_quad_vert.spv");
-    auto fragmentShader = renderer.loadShader(IShader::Stage::Fragment, "shaders/aello_gui_world_quad_frag.spv");
+    auto vertexShader = renderer.loadShader(IShader::Stage::Vertex, AssetId{"shader.aello_gui_world_quad_vert"});
+    auto fragmentShader = renderer.loadShader(IShader::Stage::Fragment, AssetId{"shader.aello_gui_world_quad_frag"});
     auto desc = PipelineDesc{}.withShader(vertexShader).withShader(fragmentShader).withCullMode(CullMode::None);
     mFlatPipeline = renderer.createOffscreenPipeline(desc, *mColorRenderTarget);
 
@@ -227,8 +227,8 @@ void AssetPreviewLayer::applyPreviewParticleEmitter(IRenderer& renderer,
                                                     const std::shared_ptr<IParticleEmitterAsset>& emitterAsset) {
     teardownCurrent(renderer);
 
-    auto vertexShader = renderer.loadShader(IShader::Stage::Vertex, "shaders/particle_vert.spv");
-    auto fragmentShader = renderer.loadShader(IShader::Stage::Fragment, "shaders/particle_frag.spv");
+    auto vertexShader = renderer.loadShader(IShader::Stage::Vertex, AssetId{"shader.particle_vert"});
+    auto fragmentShader = renderer.loadShader(IShader::Stage::Fragment, AssetId{"shader.particle_frag"});
     auto desc = PipelineDesc{}
                     .withShader(vertexShader)
                     .withShader(fragmentShader)
