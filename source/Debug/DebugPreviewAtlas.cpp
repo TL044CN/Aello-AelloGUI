@@ -48,7 +48,7 @@ void DebugPreviewAtlas::addSource(const std::string& key, const std::shared_ptr<
     if (not source || not mRegisteredKeys.insert(key).second) return;
 
     auto resized = resizeRGBA8(*source->getPixels(), source->getWidth(), source->getHeight(), size.x, size.y);
-    static ImageDecoderRegistry noDecoders; ///< Never used - this asset has no disk backing
+    static ImageDecoderRegistry noDecoders;
     auto downscaled =
         std::make_shared<ITextureAsset>(size.x, size.y, ITexture::Format::RGBA8, std::move(resized), noDecoders);
     mSources.push_back(PackSource{key, std::move(downscaled)});
@@ -60,9 +60,6 @@ DebugPreviewAtlasHandle DebugPreviewAtlas::build(IRenderer& renderer) {
     PackedAtlas packed = packTextures(mSources);
     mRegions = std::move(packed.regions);
 
-    // Same shader pair Canvas::createTexturePreviewPipeline() uses, reused directly here
-    // rather than through a Canvas& - this method touches no Canvas state, and a live
-    // Canvas doesn't exist yet at the point in app startup this is called from.
     auto vertexShader = renderer.loadShader(IShader::Stage::Vertex, AssetId{"shader.aello_gui_screen_quad_vert"});
     auto fragmentShader = renderer.loadShader(IShader::Stage::Fragment, AssetId{"shader.aello_gui_drag_quad_frag"});
     PipelineDesc desc = PipelineDesc{}

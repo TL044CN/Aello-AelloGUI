@@ -78,12 +78,9 @@ void NumberInput::applyTypedValue(const std::string& text) {
     try {
         std::size_t consumed = 0;
         double parsed = std::stod(text, &consumed);
-        // Reject a merely-prefix-numeric string (e.g. "42abc") rather than silently
-        // truncating it to the number std::stod happened to parse out of the front.
         if (consumed != text.size()) throw std::invalid_argument(text);
         setValueInternal(parsed, true);
     } catch (const std::exception&) {
-        // Doesn't parse as a number - revert the display rather than accept it.
         mTextInputPtr->setText(formatValue(mValue));
     }
 }

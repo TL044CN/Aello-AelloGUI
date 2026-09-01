@@ -70,9 +70,6 @@ namespace Aello::GUI {
 
 MaterialDebugWindow::MaterialDebugWindow(ResourceManager& resourceManager, IRenderer& renderer,
                                          AssetPreviewLayer& previewLayer, std::function<void()> openPreview) {
-    // --- Phase 1: register every previewable image with the shared atlas, and collect
-    //     each row's caption/click-handler/render size - deferring the row's final
-    //     UVRect until the atlas is actually packed, in Phase 2 below.
     struct PendingRow {
         std::string atlasKey;
         std::string caption;
@@ -158,7 +155,6 @@ MaterialDebugWindow::MaterialDebugWindow(ResourceManager& resourceManager, IRend
                                           renderSize});
     }
 
-    // --- Phase 2: pack, then resolve every row's final UVRect.
     mAtlasHandle = debugAtlas.build(renderer);
 
     auto toRows = [&](std::vector<PendingRow> pending) {
@@ -201,9 +197,6 @@ void MaterialDebugWindow::drawSection(const char* title, const std::vector<Row>&
 void MaterialDebugWindow::draw() {
     if (not mOpen) return;
 
-    // Lazy: ImGuiLayer's Vulkan backend isn't initialized yet at construction
-    // time (every debug window is built before the app's onAttach() loop runs)
-    // - see this class's own doc comment.
     if (mAtlasTextureId == VK_NULL_HANDLE) {
         auto& vulkanTexture = dynamic_cast<VulkanTexture&>(*mAtlasHandle.texture);
         mAtlasTextureId = ImGui_ImplVulkan_AddTexture(vulkanTexture.getSampler(), vulkanTexture.getImageView(),

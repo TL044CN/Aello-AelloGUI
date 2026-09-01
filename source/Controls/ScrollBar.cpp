@@ -39,9 +39,6 @@ void ScrollBar::setOnScroll(std::function<void(float)> callback) {
 Rect ScrollBar::getThumbRect() const {
     bool horizontal = mOrientation == Orientation::Horizontal;
     float trackMain = horizontal ? mRect.size.x : mRect.size.y;
-    // Sequential max-then-min, not std::clamp - see this class's own doc comment
-    // on why (a track thinner than kMinThumbSizePx would violate std::clamp's
-    // lo<=hi precondition).
     float thumbMain = std::min(std::max(trackMain * mVisibleFraction, kMinThumbSizePx), trackMain);
     float travel = trackMain - thumbMain;
     float mainOrigin = (horizontal ? mRect.position.x : mRect.position.y) + mPosition * travel;
@@ -188,9 +185,6 @@ bool ScrollBar::onMouseButton(const glm::vec2& pointPx, const MouseButtonEvent& 
             return true;
         }
 
-        // Track click outside the thumb - page one visible-fraction toward the
-        // click, same discrete "single action, not a drag" shape as any other
-        // button press.
         float pointMain = horizontal ? pointPx.x : pointPx.y;
         float thumbOrigin = horizontal ? thumbRect.position.x : thumbRect.position.y;
         float direction = pointMain < thumbOrigin ? -1.0f : 1.0f;

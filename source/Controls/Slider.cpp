@@ -182,12 +182,6 @@ bool Slider::onMouseButton(const glm::vec2& pointPx, const MouseButtonEvent& eve
         if (thumbRect.contains(pointPx)) {
             mDragGrabOffsetPx = pointPx.x - thumbRect.position.x;
         } else {
-            // Track click outside the thumb - jump straight to the click point (grab
-            // offset centers the thumb under the cursor), unlike ScrollBar's own
-            // track click, which only pages one visible-fraction toward it: a
-            // slider's track represents the value axis directly, so jumping to the
-            // click is the expected "set it to here" behavior rather than a stepped
-            // nudge.
             mDragGrabOffsetPx = thumbRect.size.x * 0.5f;
         }
 

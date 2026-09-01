@@ -68,10 +68,6 @@ std::vector<Detail::PositionNormalUV> buildVertices(float size, const UVRect& si
                 glm::vec2 uvs2[3] = {uvRect.apply({0.0f, 1.0f}), uvRect.apply({1.0f, 0.0f}),
                                      uvRect.apply({1.0f, 1.0f})};
 
-                // The above is wound clockwise-as-seen-from-outside - swap each
-                // triangle's last two vertices to reverse it for a
-                // counter-clockwise-expecting pipeline instead (see this class's own
-                // counterClockwise doc comment).
                 if (counterClockwise) {
                     std::swap(positions1[1], positions1[2]);
                     std::swap(uvs1[1], uvs1[2]);

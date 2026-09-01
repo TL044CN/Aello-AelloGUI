@@ -65,10 +65,6 @@ void ImGuiLayer::onAttach(IRenderer& renderer) {
     ImGui::StyleColorsDark();
 
     if (not mExtraFontPaths.empty()) {
-        // Keep the default font as index 0/the app-wide default - an extra
-        // font is only ever selected explicitly via ImGui::PushFont(), never
-        // implicitly by being the first one added (see this class's own
-        // ImFontAtlas ordering note in its header).
         io.Fonts->AddFontDefault();
         for (const std::filesystem::path& path : mExtraFontPaths) {
             ImFont* font = io.Fonts->AddFontFromFileTTF(path.string().c_str(), 16.0f);
@@ -77,9 +73,6 @@ void ImGuiLayer::onAttach(IRenderer& renderer) {
         }
     }
 
-    // install_callbacks=false: this layer feeds ImGui's IO itself (see this
-    // class's own doc comment) instead of letting the backend install raw
-    // GLFW callbacks that can't consult WantCaptureMouse/WantCaptureKeyboard.
     ImGui_ImplGlfw_InitForVulkan(glfwWindow, false);
 
     ImGui_ImplVulkan_InitInfo initInfo{};

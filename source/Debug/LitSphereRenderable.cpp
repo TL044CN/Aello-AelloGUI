@@ -48,9 +48,6 @@ std::vector<Detail::PositionNormalUV> buildVertices(float radius, const UVRect& 
                             const Detail::PositionNormalUV& c) {
         glm::vec3 faceNormal = glm::cross(b.position - a.position, c.position - a.position);
         glm::vec3 avgNormal = a.normal + b.normal + c.normal;
-        // (a, b, c)'s own winding points outward when this is true - clockwise-as-
-        // seen-from-outside (the default, see RLitCube's own doc comment) wants that
-        // flipped to (a, c, b) instead; counter-clockwise wants it kept as-is.
         bool outwardIsGiven = glm::dot(faceNormal, avgNormal) > 0.0f;
         if (outwardIsGiven != counterClockwise) {
             vertices.push_back(a);

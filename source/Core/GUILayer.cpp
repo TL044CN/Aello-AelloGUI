@@ -56,11 +56,6 @@ void GUILayer::onUpdate(float deltaTime, Aello::IRenderer& renderer) {
         mResizePending = false;
         mCanvas.resize(mWindowWidth, mWindowHeight);
 
-        // Every widget's already-built GPU geometry was baked against the old
-        // pixel<->NDC conversion - translate({0,0}) forces setRect() to re-run (and
-        // recurses into every descendant) without actually moving anything, which is
-        // exactly "rebuild against the now-current Canvas conversion" - see
-        // IWidget::setRect()'s own doc comment.
         for (auto& root : mRoots)
             root->translate(glm::vec2(0.0f));
     }
@@ -84,11 +79,6 @@ bool GUILayer::onCursorMove(const Aello::CursorEvent& event) {
 
     glm::vec2 point(static_cast<float>(mLastCursorX), static_cast<float>(mLastCursorY));
 
-    // While a widget holds capture, it gets every cursor move regardless of where the
-    // cursor actually is (that's the whole point - a fast drag can easily outrun the
-    // captured widget's own bounds) - and this layer unconditionally reports the event
-    // as consumed, so nothing beneath it (e.g. an orbit camera controller) fights it for
-    // the same drag.
     if (mCapturedWidget) {
         mCapturedWidget->onCursorMove(point, event, *this);
         return true;
@@ -110,10 +100,6 @@ bool GUILayer::onMouseButton(const Aello::MouseButtonEvent& event) {
         return true;
     }
 
-    // A press landing outside the focused widget clears focus BEFORE normal dispatch,
-    // so "click elsewhere to stop typing" works without every widget needing to
-    // implement it - whatever actually gets clicked (if anything) can still call
-    // requestFocus() itself from its own onMouseButton() right afterward.
     if (event.getAction() == GLFW_PRESS && mFocusedWidget && not mFocusedWidget->hitTest(point)) {
         clearFocus();
     }
@@ -151,9 +137,6 @@ bool GUILayer::onChar(const Aello::CharEvent& event) {
 }
 
 bool GUILayer::onWindowResize(const Aello::WindowResizeEvent& event) {
-    // Deliberately cheap - a live border-drag can fire this many times per second;
-    // the actual Canvas/widget rebuild is deferred to onUpdate() - see
-    // mResizePending's own doc comment.
     auto [width, height] = event.getNewDimensions();
     mWindowWidth = static_cast<uint32_t>(width);
     mWindowHeight = static_cast<uint32_t>(height);

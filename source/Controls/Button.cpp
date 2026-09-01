@@ -43,9 +43,6 @@ void Button::rebuild() {
     mBackgroundQuad = mCanvas->makeRect(mRect);
     mBackgroundQuad->onInit(*mRenderer);
 
-    // Centered horizontally by the label's measured width; vertically
-    // approximated from the font's ascender alone (no descender is exposed by
-    // Aello::IFontAsset) - close enough for a single-line button label.
     if (mLabelText) mLabelText->onDestroy(*mRenderer);
     float textWidth = Canvas::measureTextWidth(*mFont, mLabel);
     glm::vec2 baselineOrigin(mRect.position.x + (mRect.size.x - textWidth) * 0.5f,

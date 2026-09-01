@@ -81,10 +81,6 @@ void AssetPreviewLayer::onAttach(IRenderer& renderer) {
     mOrbitController = controller.get();
     setCameraController(std::move(controller));
 
-    // Fixed world-space positions around the previewed object, not the camera - a
-    // rig that tracks the camera stays near head-on to whatever's visible regardless
-    // of orbit angle, which reads as flat/shadowless. Key light upper-front-right,
-    // dimmer fill opposite/lower, so orbiting reveals real highlight/shadow movement.
     auto lights = std::make_shared<LightSet>();
     lights->lights.push_back(std::make_shared<PointLight>(glm::vec3(3.0f, 4.0f, 3.0f), glm::vec3(1.0f), 1.5f, 20.0f));
     lights->lights.push_back(
@@ -126,8 +122,6 @@ void AssetPreviewLayer::teardownCurrent(IRenderer& renderer) {
 }
 
 void AssetPreviewLayer::buildFlatQuad(float aspectRatio) {
-    // Fits within a ceSize x ceSize footprint while preserving the texture's own
-    // aspect ratio, rather than stretching it to fill a fixed square.
     constexpr float ceSize = 2.0f;
     glm::vec2 extent =
         aspectRatio >= 1.0f ? glm::vec2(ceSize, ceSize / aspectRatio) : glm::vec2(ceSize * aspectRatio, ceSize);
@@ -206,7 +200,6 @@ void AssetPreviewLayer::applyPreviewTexture(IRenderer& renderer, const TexturePr
     auto desc = PipelineDesc{}.withShader(vertexShader).withShader(fragmentShader).withCullMode(CullMode::None);
     mFlatPipeline = renderer.createOffscreenPipeline(desc, *mColorRenderTarget);
 
-    // Bind first so the quad can be sized from the texture's own aspect ratio.
     if (bindFn) mFlatTexture = bindFn(*mFlatPipeline);
     float aspectRatio =
         mFlatTexture ? static_cast<float>(mFlatTexture->getWidth()) / static_cast<float>(mFlatTexture->getHeight())
