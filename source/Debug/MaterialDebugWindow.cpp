@@ -15,6 +15,7 @@
 #include <Aello/Platform/Vulkan/VulkanTexture.hpp>
 #include <Aello/Renderer/IPipeline.hpp>
 #include <Aello/Renderer/IRenderer.hpp>
+#include <Aello/Resource/AssetId.hpp>
 #include <Aello/Resource/IMaterialAsset.hpp>
 #include <Aello/Resource/IParticleEmitterAsset.hpp>
 #include <Aello/Resource/ITextureAsset.hpp>
@@ -48,17 +49,19 @@ glm::vec2 fitToBox(uint32_t pixelWidth, uint32_t pixelHeight, const glm::vec2& b
 std::pair<std::string, std::shared_ptr<Aello::ITextureAsset>>
 resolveMaterialTexture(const std::shared_ptr<Aello::IMaterialAsset>& material,
                        Aello::ResourceManager& resourceManager) {
-    auto texturePaths = material->getTexturePaths();
-    auto atlasRefs = material->getAtlasTextureRefs();
-    if (auto it = texturePaths.find("diffuseTexture"); it != texturePaths.end()) {
-        return {it->second, resourceManager.load<Aello::ITextureAsset>(it->second)};
+    auto bindings = material->getTextureBindings();
+    auto it = bindings.find("diffuseTexture");
+    if (it == bindings.end()) return {std::string(), nullptr};
+
+    if (const auto* ds = std::get_if<Aello::MaterialTextureBinding::DirectSource>(&it->second.source)) {
+        return {ds->ref, resourceManager.load<Aello::ITextureAsset>(Aello::AssetId::fromString(ds->ref))};
     }
-    if (auto it = atlasRefs.find("diffuseTexture"); it != atlasRefs.end() && it->second.atlas.has_value()) {
-        std::string atlasPath = *it->second.atlas;
-        auto atlasAsset = resourceManager.load<Aello::ITextureAtlasAsset>(atlasPath);
-        if (it->second.region) {
-            std::string key = atlasPath + "#region:" + *it->second.region;
-            return {key, atlasAsset->extractRegion(*it->second.region)};
+    if (const auto* ref = std::get_if<Aello::AtlasTextureRef>(&it->second.source); ref && ref->atlas.has_value()) {
+        std::string atlasPath = *ref->atlas;
+        auto atlasAsset = resourceManager.load<Aello::ITextureAtlasAsset>(Aello::AssetId::fromString(atlasPath));
+        if (ref->region) {
+            std::string key = atlasPath + "#region:" + *ref->region;
+            return {key, atlasAsset->extractRegion(*ref->region)};
         }
     }
     return {std::string(), nullptr};

@@ -71,8 +71,12 @@ DebugPreviewAtlasHandle DebugPreviewAtlas::build(IRenderer& renderer) {
 
     DebugPreviewAtlasHandle handle;
     handle.pipeline = renderer.createPipeline(desc);
-    handle.texture = handle.pipeline->createTexture("dragTexture", packed.width, packed.height, ITexture::Format::RGBA8,
-                                                    packed.pixels, ITexture::Filter::Nearest);
+    handle.texture = handle.pipeline->buildTexture("dragTexture")
+                         .size(packed.width, packed.height)
+                         .format(ITexture::Format::RGBA8)
+                         .pixels(packed.pixels)
+                         .filter(ITexture::Filter::Nearest)
+                         .create();
     return handle;
 }
 
