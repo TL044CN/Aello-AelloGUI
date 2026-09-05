@@ -26,6 +26,7 @@ namespace Aello::GUI {
 ///          get placed (continuing the same row-major pattern) rather than being
 ///          silently dropped - they'll simply extend past `availableRect`'s nominal
 ///          height, which is preferable to losing a widget the caller explicitly added.
+/// @ingroup cpp_api
 class GridSizer : public ISizer {
 private:
     struct Item {

@@ -35,6 +35,7 @@ namespace Aello::GUI {
 ///          templating this on the root type. A subclass that DOES need the
 ///          concrete type back (e.g. to call a Window-only method) can simply
 ///          keep its own additional typed pointer alongside the inherited one.
+/// @ingroup cpp_api
 class PopupWindow {
 protected:
     std::unique_ptr<GUILayer> mGuiLayer;

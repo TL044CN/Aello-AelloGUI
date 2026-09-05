@@ -32,9 +32,11 @@
 namespace Aello::GUI {
 
 /// @brief What AssetPreviewLayer is currently showing
+/// @ingroup cpp_api
 enum class AssetPreviewMode { None, Object3D, FlatPlane, Particles };
 
 /// @brief Which primitive Object3D mode draws a previewed material on
+/// @ingroup cpp_api
 enum class AssetPreviewPrimitive { Cube, Sphere };
 
 /// @brief Offscreen layer rendering ONE live preview at a time - a lit cube/sphere for a
@@ -47,6 +49,7 @@ enum class AssetPreviewPrimitive { Cube, Sphere };
 ///          lights are repositioned every onUpdate() to sit just off the
 ///          camera's own position, so a previewed material's lit response
 ///          stays visible at any orbit angle.
+/// @ingroup cpp_api
 class AssetPreviewLayer : public ILayer {
 private:
     uint32_t mPreviewWidthPx;

@@ -46,6 +46,7 @@ namespace Aello::GUI {
 ///          GUILayer::addWidget() later stores), so no callback ever captures the
 ///          builder or a PopupWindow wrapper - see the
 ///          aelloengine_popupwindow_dangling_capture note.
+/// @ingroup cpp_api
 class PanelBuilder {
     std::shared_ptr<IFontAsset> mFont;
     std::unique_ptr<Panel> mPanel; ///< Holds a Panel, or a Window when the titled ctor was used

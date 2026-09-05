@@ -29,6 +29,7 @@ class IWidget;
 ///          Keyboard focus routes KeyboardEvent/CharEvent to one widget - see
 ///          requestFocus(). GUILayer clears focus whenever a mouse press
 ///          lands outside the focused widget's bounds.
+/// @ingroup cpp_api
 class IInputContext {
 public:
     /// @brief Virtual destructor for IInputContext

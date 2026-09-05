@@ -34,6 +34,7 @@ class Canvas;
 ///          Panel's/Button's own "rebuild the quad" pattern for state that actually
 ///          changes a quad's position/size - a checkbox's visual state is only ever
 ///          "draw this already-built quad, or don't," so there's nothing to rebuild.
+/// @ingroup cpp_api
 class Checkbox : public IWidget {
 private:
     static constexpr float kBoxSizePx = 18.0f;

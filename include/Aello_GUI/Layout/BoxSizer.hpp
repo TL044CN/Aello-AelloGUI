@@ -18,6 +18,7 @@
 namespace Aello::GUI {
 
 /// @brief Which axis a BoxSizer lays its items out along
+/// @ingroup cpp_api
 enum class Orientation {
     Horizontal, ///< Items placed left to right
     Vertical    ///< Items placed top to bottom
@@ -32,6 +33,7 @@ enum class Orientation {
 ///          whatever main-axis space is left over after every proportion-0 item and every
 ///          item's border is reserved, weighted by its proportion relative to its
 ///          proportion>0 siblings.
+/// @ingroup cpp_api
 class BoxSizer : public ISizer {
 private:
     struct Item {

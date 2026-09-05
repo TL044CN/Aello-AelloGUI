@@ -35,6 +35,7 @@ class Canvas;
 ///          before releasing is tracked correctly (see onMouseButton()) - the
 ///          click only commits if the release lands back inside the button,
 ///          standard push-button behavior.
+/// @ingroup cpp_api
 class Button : public IWidget {
 private:
     std::shared_ptr<IFontAsset> mFont;

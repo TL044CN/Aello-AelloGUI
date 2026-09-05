@@ -19,6 +19,7 @@
 namespace Aello::GUI {
 
 /// @brief ImGui window listing Aello::RSprite::liveSprites()
+/// @ingroup cpp_api
 class SpriteDebugWindow {
 private:
     bool mOpen = false;

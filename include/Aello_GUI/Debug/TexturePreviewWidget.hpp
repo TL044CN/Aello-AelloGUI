@@ -30,6 +30,7 @@ namespace Aello::GUI {
 ///          `bindFn` (or one returning nullptr) is valid - the widget just
 ///          paints nothing, for a caller that couldn't resolve a texture to
 ///          preview (e.g. a material with no declared texture binding).
+/// @ingroup cpp_api
 class TexturePreviewWidget : public IWidget {
 public:
     using BindFn = std::function<std::unique_ptr<ITexture>(IPipeline&)>;

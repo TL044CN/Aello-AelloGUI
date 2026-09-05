@@ -46,6 +46,7 @@ class AssetPreviewLayer;
 ///          constructor) since it needs ImGuiLayer's backend already
 ///          initialized, which hasn't happened yet at the point every debug
 ///          window is normally constructed (before the app's onAttach() loop).
+/// @ingroup cpp_api
 class MaterialDebugWindow {
 private:
     static constexpr glm::vec2 kPreviewSize{40.0f, 40.0f};

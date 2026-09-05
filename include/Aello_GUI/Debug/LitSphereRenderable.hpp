@@ -26,6 +26,7 @@ namespace Aello::GUI {
 
 /// @brief A latitude/longitude UV-sphere, textured and lit via a Material - the same
 ///        position+normal+uv+tangent vertex shape as RLitCube
+/// @ingroup cpp_api
 class RLitSphere : public IRenderable {
 private:
     std::unique_ptr<VertexBuffer> mVertexBuffer;

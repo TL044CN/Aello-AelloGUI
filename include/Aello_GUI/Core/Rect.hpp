@@ -22,6 +22,7 @@ namespace Aello::GUI {
 ///          pixel<->NDC math, e.g. PreviewPanelLayer's toNdcCenter/toNdcSize lambdas) -
 ///          this is the one shared primitive Aello_GUI needed instead of hand-rolling it
 ///          again in every widget.
+/// @ingroup cpp_api
 struct Rect {
     glm::vec2 position{0.0f, 0.0f}; ///< Top-left corner, in pixels
     glm::vec2 size{0.0f, 0.0f};     ///< Width/height, in pixels

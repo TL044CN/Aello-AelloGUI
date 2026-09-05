@@ -42,6 +42,7 @@ namespace Aello::GUI {
 ///          renderables sized from a pixel-space Rect - the caller (a widget's
 ///          onAttach()) still owns calling onInit()/onDestroy() on the result,
 ///          same contract as any other Aello::IRenderable.
+/// @ingroup cpp_api
 class Canvas {
 private:
     uint32_t mWindowWidth = 0;

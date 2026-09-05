@@ -20,6 +20,7 @@ namespace Aello::GUI {
 
 /// @brief ImGui window listing Logger::recentEntries(), newest last, auto-
 ///        scrolling to the bottom as long as the user hasn't scrolled away
+/// @ingroup cpp_api
 class LogWindow {
 private:
     bool mOpen = false;

@@ -39,6 +39,7 @@ class Canvas;
 ///          comment) is fine here unlike Window's drag: a keystroke is a discrete,
 ///          human-paced event, not a continuous per-frame one, which is exactly the
 ///          "changes on user action" case that same doc comment says is fine.
+/// @ingroup cpp_api
 class TextInput : public IWidget {
 private:
     std::shared_ptr<IFontAsset> mFont;

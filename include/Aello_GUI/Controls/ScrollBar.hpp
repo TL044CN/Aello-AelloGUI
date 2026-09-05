@@ -53,6 +53,7 @@ class Canvas;
 ///          std::clamp, since a track thinner than kMinThumbSizePx - e.g. a
 ///          horizontal bar given a short rect - would otherwise violate
 ///          std::clamp's lo<=hi precondition).
+/// @ingroup cpp_api
 class ScrollBar : public IWidget {
 private:
     static constexpr float kMinThumbSizePx = 20.0f;

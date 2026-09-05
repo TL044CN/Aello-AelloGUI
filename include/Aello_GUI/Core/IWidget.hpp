@@ -46,6 +46,7 @@ class Canvas;
 ///          their camera controller. onCursorMove/onMouseButton/onMouseScroll all default
 ///          to dispatching to children front-to-back (last-added first), stopping at the
 ///          first that consumes the event.
+/// @ingroup cpp_api
 class IWidget {
 protected:
     Rect mRect;

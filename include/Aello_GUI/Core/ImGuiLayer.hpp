@@ -48,6 +48,7 @@ namespace Aello::GUI {
 ///          - installing GLFW callbacks instead would deliver every event to
 ///          both ImGui and gameplay unconditionally, with no way to suppress
 ///          the latter while a debug panel has focus.
+/// @ingroup cpp_api
 class ImGuiLayer : public ILayer {
 private:
     IWindow* mWindow = nullptr;

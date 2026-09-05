@@ -29,6 +29,7 @@ namespace Aello::GUI {
 /// @brief The GPU resources every AtlasThumbnailWidget draws with - bundled together since
 ///        both must be kept alive for exactly as long as any thumbnail may still be drawn
 ///        (see IPipeline::bindTexture()'s own doc comment on texture lifetime)
+/// @ingroup cpp_api
 struct DebugPreviewAtlasHandle {
     std::shared_ptr<IPipeline> pipeline; ///< "dragTexture" binding samples the packed atlas
     std::shared_ptr<ITexture> texture;   ///< Never sampled by name directly - kept alive purely
@@ -44,6 +45,7 @@ struct DebugPreviewAtlasHandle {
 ///          its own display size, so many thumbnails fit within the packer's
 ///          fixed 2048x2048 budget - see TextureAtlasPacking.hpp), then
 ///          build() once. getRegion() is only meaningful after build().
+/// @ingroup cpp_api
 class DebugPreviewAtlas {
 private:
     std::vector<PackSource> mSources;

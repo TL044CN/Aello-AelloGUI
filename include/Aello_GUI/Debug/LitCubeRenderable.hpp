@@ -26,6 +26,7 @@
 namespace Aello::GUI {
 
 /// @brief A simple axis-aligned cube with per-face flat normals, textured and lit via a Material
+/// @ingroup cpp_api
 class RLitCube : public IRenderable {
 private:
     std::unique_ptr<VertexBuffer> mVertexBuffer;
@@ -45,23 +46,25 @@ private:
 
 public:
     struct ConstructionParams {
-        glm::vec3 center;                           ///< World-space center of the cube
-        float size;                                 ///< World-space edge length
-        UVRect sideUVRect = UVRect::identity();     ///< UV sub-rect for the four side faces (+-X, +-Z)
-        UVRect topUVRect = UVRect::identity();      ///< UV sub-rect for the top face (+Y)
-        UVRect bottomUVRect = UVRect::identity();   ///< UV sub-rect for the bottom face (-Y)
-        float yawRadians = 0.0f;                    ///< Rotation around +Y, applied about `center`
-        uint32_t tileRepeatX = 1;                   ///< UV tile repeat count across each face's width
-        uint32_t tileRepeatY = 1;                   ///< UV tile repeat count across each face's height
-        bool counterClockwise = false;              ///< Whether to use counter-clockwise winding for the cube's faces (default: false, clockwise)
+        glm::vec3 center;                         ///< World-space center of the cube
+        float size;                               ///< World-space edge length
+        UVRect sideUVRect = UVRect::identity();   ///< UV sub-rect for the four side faces (+-X, +-Z)
+        UVRect topUVRect = UVRect::identity();    ///< UV sub-rect for the top face (+Y)
+        UVRect bottomUVRect = UVRect::identity(); ///< UV sub-rect for the bottom face (-Y)
+        float yawRadians = 0.0f;                  ///< Rotation around +Y, applied about `center`
+        uint32_t tileRepeatX = 1;                 ///< UV tile repeat count across each face's width
+        uint32_t tileRepeatY = 1;                 ///< UV tile repeat count across each face's height
+        bool counterClockwise =
+            false; ///< Whether to use counter-clockwise winding for the cube's faces (default: false, clockwise)
     };
 
     /// @brief Construct a lit cube
     /// @param params Construction parameters for the cube
     RLitCube(const ConstructionParams& params, const ResolvedPipelineDesc& pipelineDesc)
         : mPipelineDesc(pipelineDesc), mCenter(params.center), mSize(params.size), mSideUVRect(params.sideUVRect),
-        mTopUVRect(params.topUVRect), mBottomUVRect(params.bottomUVRect), mYawRadians(params.yawRadians),
-        mTileRepeatX(params.tileRepeatX), mTileRepeatY(params.tileRepeatY), mCounterClockwise(params.counterClockwise) {}
+          mTopUVRect(params.topUVRect), mBottomUVRect(params.bottomUVRect), mYawRadians(params.yawRadians),
+          mTileRepeatX(params.tileRepeatX), mTileRepeatY(params.tileRepeatY),
+          mCounterClockwise(params.counterClockwise) {}
 
     void onInit(IRenderer& renderer) override;
     void onRender(IPipeline& pipeline) override;

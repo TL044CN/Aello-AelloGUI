@@ -32,6 +32,7 @@ class AssetPreviewLayer;
 ///          mode, scroll-while-hovered zooms) against ImGui's per-frame mouse
 ///          state instead of Aello's own cursor/button events - see this
 ///          class's own draw().
+/// @ingroup cpp_api
 class PreviewWindow {
 private:
     AssetPreviewLayer& mLayer;

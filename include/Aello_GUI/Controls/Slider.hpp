@@ -39,6 +39,7 @@ class Canvas;
 ///          thumb is a fixed-width handle rather than one sized by a visible
 ///          fraction, and clicking the track jumps the thumb straight to the
 ///          click point instead of paging one page-step toward it.
+/// @ingroup cpp_api
 class Slider : public IWidget {
 private:
     static constexpr float kThumbWidthPx = 14.0f;

@@ -39,6 +39,7 @@ class Canvas;
 ///          title-bar drag) is different: see IWidget::translate(), which
 ///          shifts every descendant's rect by the same delta and needs no
 ///          sizer re-layout to stay correct.
+/// @ingroup cpp_api
 class Panel : public IWidget {
 private:
     glm::vec4 mBackgroundColor;

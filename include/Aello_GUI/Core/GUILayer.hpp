@@ -55,6 +55,7 @@ namespace Aello::GUI {
 ///          mouse press landing outside the focused widget's bounds clears
 ///          focus before normal dispatch proceeds, so "click elsewhere to stop
 ///          typing" works for free.
+/// @ingroup cpp_api
 class GUILayer : public Aello::ILayer, public IInputContext {
 private:
     Canvas mCanvas;

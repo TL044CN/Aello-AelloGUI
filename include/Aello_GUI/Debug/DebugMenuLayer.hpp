@@ -34,6 +34,7 @@ class AssetPreviewLayer;
 ///          an ILayer of its own - there's exactly one ImGui frame per
 ///          application frame regardless of how many debug windows are open,
 ///          so only ImGuiLayer itself needs layer-level frame bracketing.
+/// @ingroup cpp_api
 class DebugMenuLayer : public ILayer {
 private:
     LogWindow mLogWindow;

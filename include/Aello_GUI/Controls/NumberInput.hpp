@@ -36,6 +36,7 @@ namespace Aello::GUI {
 ///          in an ISizer - but unlike them, its own rect must also be propagated to its
 ///          three children (see setRect()/onAttach()), since they're manually laid out
 ///          here rather than through another sizer.
+/// @ingroup cpp_api
 class NumberInput : public IWidget {
 private:
     static constexpr float kButtonColumnWidthPx = 20.0f;

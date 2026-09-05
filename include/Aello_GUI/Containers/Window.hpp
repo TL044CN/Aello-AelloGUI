@@ -32,6 +32,7 @@ namespace Aello::GUI {
 ///          restored with one translate() call at drag-end. A content child
 ///          that changes while the window is frozen (mid-drag) won't
 ///          visibly update until the drag ends.
+/// @ingroup cpp_api
 class Window : public Panel {
 private:
     static constexpr float kTitleBarHeightPx = 28.0f;

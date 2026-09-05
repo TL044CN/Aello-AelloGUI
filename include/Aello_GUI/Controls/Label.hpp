@@ -30,6 +30,7 @@ class Canvas;
 ///          time via Canvas::measureTextWidth()) rather than the IWidget base's "whatever
 ///          getRect() currently is" default - this is the widget the base class's own
 ///          doc comment on getMinSize() anticipated overriding it.
+/// @ingroup cpp_api
 class Label : public IWidget {
 private:
     std::shared_ptr<IFontAsset> mFont;

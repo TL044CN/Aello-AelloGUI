@@ -27,6 +27,7 @@ class IWidget;
 ///          before children build their GPU resources - re-running layout() after a
 ///          container has already attached is not yet supported, see Panel::setRect()'s
 ///          own doc comment).
+/// @ingroup cpp_api
 class ISizer {
 public:
     /// @brief Virtual destructor for ISizer
