@@ -12,10 +12,8 @@
  *
  * @section aello_gui_guide_controls_page_overview Overview
  *
- * Every control is built from Aello::GUI::Canvas's two shared pipelines (see the
- * [Widgets](@ref aello_gui_guide_widgets_page) guide) plus the widget-tree input model -
- * none of them are new Aello rendering primitives, just Aello::RScreenQuad/Aello::RText
- * composed with press/hover/focus state.
+ * Controls are built from Canvas pipelines and the widget-tree input model. Use
+ * setOnClick() and setOnChange() callbacks to respond to user actions.
  *
  * @section aello_gui_guide_controls_page_label Label
  *
@@ -33,41 +31,17 @@
  *
  * @section aello_gui_guide_controls_page_checkbox Checkbox
  *
- * Aello::GUI::Checkbox is a small square box (toggled by the same press/release-inside
- * pattern Button uses) with a text label to its right. Toggling never rebuilds any GPU
- * resource: the box and its inner "checked" mark are both built once, in `onAttach()`;
- * `onPaint()` just decides whether to draw the mark, based on `isChecked()`. This is
- * deliberately different from Panel's/Button's own "rebuild the quad" pattern for state
- * that actually changes a quad's position/size - a checkbox's visual state is only ever
- * "draw this already-built quad, or don't."
+ * Aello::GUI::Checkbox is a small box with a label. Use setOnToggle() to respond to
+ * state changes.
  *
  * @section aello_gui_guide_controls_page_textinput TextInput
  *
- * Aello::GUI::TextInput is a single-line editable field: click to focus and place the
- * caret at the clicked position (`acceptsFocus()` returns `true`); while focused, typed
- * characters (Aello::CharEvent) insert at the caret, and Backspace/Delete/Left/Right/Home/
- * End/Enter (Aello::KeyboardEvent) edit/move/submit. Only codepoints in Aello::IFontAsset's
- * rasterized range (ASCII 32-126) are accepted - anything else is silently ignored, same
- * as Aello::RText itself. There is no text selection (shift+arrow, drag-select) in this
- * first version, just a single caret position.
- *
- * Rebuilding the displayed text on every keystroke (destroy+recreate every glyph quad, see
- * Aello::RText::setText()'s own doc comment) is fine here, unlike a continuous drag: a
- * keystroke is a discrete, human-paced event, exactly the "changes on user action" case
- * that same doc comment says is fine to rebuild for.
- *
- * `setOnSubmit()`'s callback fires on Enter/KP_Enter; `setOnChange()`'s fires on any edit;
- * `setOnBlur()`'s fires when focus is lost (clicking elsewhere, or something else taking
- * focus) - Aello::GUI::NumberInput uses `setOnBlur()` to validate/commit a typed value even
- * if the user clicks away instead of pressing Enter.
+ * Aello::GUI::TextInput is a single-line editable field. Click to focus; type to edit.
+ * Use setOnSubmit() (Enter key), setOnChange() (any edit), and setOnBlur() (focus lost)
+ * callbacks.
  *
  * @section aello_gui_guide_controls_page_numberinput NumberInput
  *
- * Aello::GUI::NumberInput composes an internal TextInput (typed/submitted text) with two
- * internal Button children ("+"/"-" stacked to its right), all added as ordinary children
- * rather than being a new rendering primitive of its own. Typing an invalid value and
- * pressing Enter (or clicking away) reverts the field to the last valid value rather than
- * accepting it - TextInput itself has no notion of "numeric only" input filtering, so
- * out-of-range/non-numeric text is only ever caught at that point, not rejected
- * keystroke-by-keystroke.
+ * Aello::GUI::NumberInput is a TextInput with +/- buttons. Invalid values revert to the
+ * last valid value.
  */

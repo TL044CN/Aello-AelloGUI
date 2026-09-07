@@ -19,6 +19,8 @@
 
 #include <GLFW/glfw3.h>
 
+#include <Aello/Renderer/Scene/DrawCommand.hpp>
+
 namespace Aello::GUI {
 
 Window::Window(std::shared_ptr<IFontAsset> font, std::string title, const glm::vec4& backgroundColor)
@@ -113,8 +115,7 @@ void Window::onUpdate(float deltaTime) {
             mDragQuadOffsetPx = mPendingDragPosition - mRect.position;
             mHasPendingDragMove = false;
         }
-        return; // real subtree is untouched while frozen - see this class's own doc
-                // comment
+        return;
     }
 
     if (mHasPendingDragMove) {
@@ -184,7 +185,7 @@ void Window::onPaint(Canvas& canvas, IRenderer& renderer) {
         dragPipeline.bind(renderer);
         dragPipeline.setPushConstant<glm::vec2>("offsetNdc", canvas.toNdcSize(mDragQuadOffsetPx));
         dragPipeline.pushConstants();
-        mDragQuad->onRender(dragPipeline);
+        Aello::submitDrawCommands(dragPipeline, *mDragQuad);
         dragPipeline.unbind(renderer);
         return; // real chrome/content subtree is entirely skipped while frozen
     }
@@ -195,16 +196,16 @@ void Window::onPaint(Canvas& canvas, IRenderer& renderer) {
     solidPipeline.bind(renderer);
     solidPipeline.setPushConstant<glm::vec4>("color", mTitleBarColor);
     solidPipeline.pushConstants();
-    mTitleBarQuad->onRender(solidPipeline);
+    Aello::submitDrawCommands(solidPipeline, *mTitleBarQuad);
 
     solidPipeline.setPushConstant<glm::vec4>("color", mCloseHovered ? mCloseButtonHoverColor : mCloseButtonColor);
     solidPipeline.pushConstants();
-    mCloseButtonQuad->onRender(solidPipeline);
+    Aello::submitDrawCommands(solidPipeline, *mCloseButtonQuad);
 
     solidPipeline.setPushConstant<glm::vec4>("color",
                                              mMinimizeHovered ? mMinimizeButtonHoverColor : mMinimizeButtonColor);
     solidPipeline.pushConstants();
-    mMinimizeButtonQuad->onRender(solidPipeline);
+    Aello::submitDrawCommands(solidPipeline, *mMinimizeButtonQuad);
     solidPipeline.unbind(renderer);
 
     if (mTitleText) {
@@ -212,7 +213,7 @@ void Window::onPaint(Canvas& canvas, IRenderer& renderer) {
         textPipeline.bind(renderer);
         textPipeline.setPushConstant<glm::vec4>("tint", mTitleTextColor);
         textPipeline.pushConstants();
-        mTitleText->onRender(textPipeline);
+        Aello::submitDrawCommands(textPipeline, *mTitleText);
         textPipeline.unbind(renderer);
     }
 }

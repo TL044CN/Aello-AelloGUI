@@ -15,13 +15,7 @@
 
 namespace Aello::GUI {
 
-/// @brief A pixel-space rectangle - top-left origin, +X right/+Y down, matching both
-///        screen pixel coordinates and Vulkan's raw NDC convention (see Canvas, which is
-///        the one place this gets converted to NDC for RScreenQuad/RText)
-/// @details The engine itself has no such type (every demo layer hand-rolls its own
-///          pixel<->NDC math, e.g. PreviewPanelLayer's toNdcCenter/toNdcSize lambdas) -
-///          this is the one shared primitive Aello_GUI needed instead of hand-rolling it
-///          again in every widget.
+/// @brief A pixel-space rectangle (top-left origin, +X right, +Y down)
 /// @ingroup cpp_api
 struct Rect {
     glm::vec2 position{0.0f, 0.0f}; ///< Top-left corner, in pixels

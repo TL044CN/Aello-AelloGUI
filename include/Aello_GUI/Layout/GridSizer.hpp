@@ -18,14 +18,8 @@
 
 namespace Aello::GUI {
 
-/// @brief Arranges items left-to-right, top-to-bottom into a grid of uniform-size cells
-/// @details Every cell is exactly `availableRect.size / (cols, rows)` minus the item's
-///          own border - unlike BoxSizer, there's no per-item proportion (a uniform grid
-///          has nothing for a proportion to mean), so add()'s proportion parameter is
-///          ignored. If more items are added than `rows * cols`, the extra items still
-///          get placed (continuing the same row-major pattern) rather than being
-///          silently dropped - they'll simply extend past `availableRect`'s nominal
-///          height, which is preferable to losing a widget the caller explicitly added.
+/// @brief Arranges items in a uniform grid (rows x columns)
+/// @details Cells are uniform size. The proportion parameter in add() is ignored.
 /// @ingroup cpp_api
 class GridSizer : public ISizer {
 private:

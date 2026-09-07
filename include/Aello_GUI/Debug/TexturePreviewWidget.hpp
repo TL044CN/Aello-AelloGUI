@@ -21,15 +21,9 @@
 
 namespace Aello::GUI {
 
-/// @brief Draws one texture (or one region of it) as a screen-space thumbnail
-/// @details `bindFn` is called once, in onAttach(), with this widget's own
-///          dedicated pipeline (see Canvas::createTexturePreviewPipeline()) -
-///          it should bind/instantiate whichever texture this preview should
-///          show into that pipeline's "dragTexture" slot and return the
-///          resulting handle for this widget to keep alive. A null/no-op
-///          `bindFn` (or one returning nullptr) is valid - the widget just
-///          paints nothing, for a caller that couldn't resolve a texture to
-///          preview (e.g. a material with no declared texture binding).
+/// @brief Draws one texture as a screen-space thumbnail
+/// @details bindFn is called once in onAttach() to bind the texture. A null
+///          bindFn is valid - the widget paints nothing.
 /// @ingroup cpp_api
 class TexturePreviewWidget : public IWidget {
 public:
@@ -49,12 +43,10 @@ private:
     void rebuildQuad();
 
 public:
-    /// @param size This widget's fixed size - also its getMinSize(), so a
-    ///              sizer can lay it out correctly before it's ever attached
-    /// @param bindFn Resolves and binds the texture to preview - see this
-    ///                class's own doc comment
-    /// @param uvRect Sub-region of the bound texture to show - defaults to
-    ///               the whole texture
+    /// @brief Construct a TexturePreviewWidget
+    /// @param size This widget's fixed size
+    /// @param bindFn Binds the texture to the pipeline on attach
+    /// @param uvRect Sub-region to show (default: whole texture)
     explicit TexturePreviewWidget(const glm::vec2& size, BindFn bindFn, const UVRect& uvRect = UVRect::identity());
 
     glm::vec2 getMinSize() const override {

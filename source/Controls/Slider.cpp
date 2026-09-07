@@ -19,6 +19,8 @@
 
 #include <algorithm>
 
+#include <Aello/Renderer/Scene/DrawCommand.hpp>
+
 namespace Aello::GUI {
 
 Slider::Slider(double initialValue, double step, double min, double max)
@@ -136,16 +138,16 @@ void Slider::onPaint(Canvas& canvas, IRenderer& renderer) {
     solidPipeline.bind(renderer);
     solidPipeline.setPushConstant<glm::vec4>("color", mTrackColor);
     solidPipeline.pushConstants();
-    mTrackQuad->onRender(solidPipeline);
+    Aello::submitDrawCommands(solidPipeline, *mTrackQuad);
 
     solidPipeline.setPushConstant<glm::vec4>("color", mFillColor);
     solidPipeline.pushConstants();
-    mFillQuad->onRender(solidPipeline);
+    Aello::submitDrawCommands(solidPipeline, *mFillQuad);
 
     glm::vec4 thumbColor = mDragging ? mThumbPressedColor : (mHovered ? mThumbHoverColor : mThumbColor);
     solidPipeline.setPushConstant<glm::vec4>("color", thumbColor);
     solidPipeline.pushConstants();
-    mThumbQuad->onRender(solidPipeline);
+    Aello::submitDrawCommands(solidPipeline, *mThumbQuad);
     solidPipeline.unbind(renderer);
 
     IWidget::onPaint(canvas, renderer);

@@ -15,6 +15,8 @@
 #include <Aello/Renderer/IPipeline.hpp>
 #include <Aello/Renderer/IRenderer.hpp>
 
+#include <Aello/Renderer/Scene/DrawCommand.hpp>
+
 namespace Aello::GUI {
 
 Label::Label(std::shared_ptr<IFontAsset> font, std::string text, const glm::vec4& color)
@@ -105,7 +107,7 @@ void Label::onPaint(Canvas& canvas, IRenderer& renderer) {
     pipeline.bind(renderer);
     pipeline.setPushConstant<glm::vec4>("tint", mColor);
     pipeline.pushConstants();
-    mTextRenderable->onRender(pipeline);
+    Aello::submitDrawCommands(pipeline, *mTextRenderable);
     pipeline.unbind(renderer);
 
     IWidget::onPaint(canvas, renderer);

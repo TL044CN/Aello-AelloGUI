@@ -32,20 +32,10 @@ namespace Aello::GUI {
 
 class AssetPreviewLayer;
 
-/// @brief ImGui window previewing every loaded IMaterialAsset/ITextureAsset/
-///        ITextureAtlasAsset/IParticleEmitterAsset - a thumbnail sampling each
-///        material's "diffuseTexture" binding (the convention every material in
-///        this codebase uses), each raw texture, each atlas's whole packed
-///        canvas, and each particle emitter's own texture
-/// @details Every thumbnail across every section shares ONE packed
-///          DebugPreviewAtlas (built once, at construction, same as before ImGui
-///          - see DebugPreviewAtlas's own doc comment for why) registered with
-///          ImGui as ONE ImTextureID, so ImGui::Image() draws sub-rects of it via
-///          UVRect rather than needing one registered texture per row. The
-///          ImGui registration itself is lazy (first draw() call, not the
-///          constructor) since it needs ImGuiLayer's backend already
-///          initialized, which hasn't happened yet at the point every debug
-///          window is normally constructed (before the app's onAttach() loop).
+/// @brief ImGui window previewing every loaded material, texture, atlas, and
+///        particle emitter as thumbnails
+/// @details Thumbnails share one packed atlas. Texture registration is deferred
+///          until draw().
 /// @ingroup cpp_api
 class MaterialDebugWindow {
 private:
@@ -61,7 +51,7 @@ private:
     };
 
     DebugPreviewAtlasHandle mAtlasHandle;
-    VkDescriptorSet mAtlasTextureId = VK_NULL_HANDLE; ///< Registered lazily - see this class's own doc comment
+    VkDescriptorSet mAtlasTextureId = VK_NULL_HANDLE; ///< Registered on first draw()
     std::vector<Row> mMaterialRows;
     std::vector<Row> mTextureRows;
     std::vector<Row> mAtlasRows;
@@ -72,30 +62,22 @@ private:
     void drawSection(const char* title, const std::vector<Row>& rows, const glm::vec2& previewSize);
 
 public:
-    /// @brief Builds the shared preview atlas from every currently-loaded asset
-    ///        and resolves every row's final UVRect - assets loaded after
-    ///        construction won't appear (matches the pre-ImGui version's own
-    ///        one-shot-at-startup behavior)
-    /// @param resourceManager Polled for its loaded assets
-    /// @param renderer Used to build the shared preview atlas, and passed to
-    ///                 AssetPreviewLayer::previewX() when a row is clicked
-    /// @param previewLayer Reconfigured by a row click - must outlive this window
-    /// @param openPreview Called after a row click reconfigures previewLayer -
-    ///                    typically PreviewWindow::open() on whichever
-    ///                    PreviewWindow the caller owns
+    /// @brief Construct a MaterialDebugWindow - builds the preview atlas at
+    ///        construction
+    /// @param resourceManager Must outlive this window
+    /// @param renderer Must outlive this window
+    /// @param previewLayer Must outlive this window
+    /// @param openPreview Callback to open the preview window when a row is
+    ///                    clicked
     MaterialDebugWindow(ResourceManager& resourceManager, IRenderer& renderer, AssetPreviewLayer& previewLayer,
                         std::function<void()> openPreview);
 
-    /// @brief Show the window - called by DebugMenuLayer's own "Materials" button
+    /// @brief Show the window
     void open() {
         mOpen = true;
     }
 
-    /// @brief Draw the window if open - call once per frame from an
-    ///        ImGui-drawing layer's onRender(), before ImGuiLayer's own (see
-    ///        ImGuiLayer's doc comment on frame ordering) and only once
-    ///        ImGuiLayer::onAttach() has already run (see this class's own doc
-    ///        comment on lazy texture registration)
+    /// @brief Draw the window if open - call once per frame from onRender()
     void draw();
 };
 

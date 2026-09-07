@@ -25,14 +25,12 @@ private:
     bool mOpen = false;
 
 public:
-    /// @brief Show the window - called by DebugMenuLayer's own "Sprites" button
+    /// @brief Show the window
     void open() {
         mOpen = true;
     }
 
-    /// @brief Draw the window if open - call once per frame from an
-    ///        ImGui-drawing layer's onRender(), before ImGuiLayer's own (see
-    ///        ImGuiLayer's doc comment on frame ordering)
+    /// @brief Draw the window if open - call once per frame from onRender()
     void draw() {
         if (not mOpen) return;
 

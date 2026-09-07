@@ -110,9 +110,12 @@ void RLitCube::onInit(IRenderer& renderer) {
     pipeline->uploadVertexBuffer(mVertexBuffer);
 }
 
-void RLitCube::onRender(IPipeline& pipeline) {
-    pipeline.pushObjectConstants(mWorldMatrix);
-    pipeline.draw(mVertexBuffer);
+void RLitCube::collectDrawCommands(std::vector<DrawCommand>& out) const {
+    DrawCommand command;
+    command.vertexBuffer = mVertexBuffer.get();
+    command.worldMatrix = mWorldMatrix;
+    command.worldBounds = getWorldBounds();
+    out.push_back(std::move(command));
 }
 
 void RLitCube::onDestroy(IRenderer& renderer) {

@@ -31,21 +31,15 @@
 
 namespace {
 
-/// @brief Largest size that fits within `box` while preserving `pixelWidth`/
-///        `pixelHeight`'s own aspect ratio - used both as addSource()'s
-///        downscale target (so packed pixels aren't pre-distorted) and as the
-///        row's actual on-screen render size
+/// @brief Largest size that fits within box while preserving aspect ratio
 glm::vec2 fitToBox(uint32_t pixelWidth, uint32_t pixelHeight, const glm::vec2& box) {
     if (pixelWidth == 0 || pixelHeight == 0) return box;
     float scale = std::min(box.x / static_cast<float>(pixelWidth), box.y / static_cast<float>(pixelHeight));
     return glm::vec2(static_cast<float>(pixelWidth), static_cast<float>(pixelHeight)) * scale;
 }
 
-/// @brief Resolve a material's "diffuseTexture" binding into a packable texture plus a
-///        dedup key - either the direct file it names, or a cropped copy of the atlas
-///        region it references (see ITextureAtlasAsset::extractRegion())
-/// @return {key, texture} - texture is null (and key empty) if the material declares no
-///         diffuseTexture binding
+/// @brief Resolve a material's diffuseTexture binding
+/// @return A pair of dedup key and texture (texture is null if no binding)
 std::pair<std::string, std::shared_ptr<Aello::ITextureAsset>>
 resolveMaterialTexture(const std::shared_ptr<Aello::IMaterialAsset>& material,
                        Aello::ResourceManager& resourceManager) {

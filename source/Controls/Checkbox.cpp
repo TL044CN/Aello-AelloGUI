@@ -19,6 +19,8 @@
 
 #include <algorithm>
 
+#include <Aello/Renderer/Scene/DrawCommand.hpp>
+
 namespace Aello::GUI {
 
 Checkbox::Checkbox(std::shared_ptr<IFontAsset> font, std::string label, bool checked)
@@ -105,11 +107,11 @@ void Checkbox::onPaint(Canvas& canvas, IRenderer& renderer) {
     solidPipeline.bind(renderer);
     solidPipeline.setPushConstant<glm::vec4>("color", mHovered ? mHoverColor : mBoxColor);
     solidPipeline.pushConstants();
-    mBoxQuad->onRender(solidPipeline);
+    Aello::submitDrawCommands(solidPipeline, *mBoxQuad);
     if (mChecked) {
         solidPipeline.setPushConstant<glm::vec4>("color", mCheckColor);
         solidPipeline.pushConstants();
-        mCheckQuad->onRender(solidPipeline);
+        Aello::submitDrawCommands(solidPipeline, *mCheckQuad);
     }
     solidPipeline.unbind(renderer);
 
@@ -117,7 +119,7 @@ void Checkbox::onPaint(Canvas& canvas, IRenderer& renderer) {
     textPipeline.bind(renderer);
     textPipeline.setPushConstant<glm::vec4>("tint", mTextColor);
     textPipeline.pushConstants();
-    mLabelText->onRender(textPipeline);
+    Aello::submitDrawCommands(textPipeline, *mLabelText);
     textPipeline.unbind(renderer);
 
     IWidget::onPaint(canvas, renderer);

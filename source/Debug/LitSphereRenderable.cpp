@@ -96,9 +96,12 @@ void RLitSphere::onInit(IRenderer& renderer) {
     pipeline->uploadVertexBuffer(mVertexBuffer);
 }
 
-void RLitSphere::onRender(IPipeline& pipeline) {
-    pipeline.pushObjectConstants(mWorldMatrix);
-    pipeline.draw(mVertexBuffer);
+void RLitSphere::collectDrawCommands(std::vector<DrawCommand>& out) const {
+    DrawCommand command;
+    command.vertexBuffer = mVertexBuffer.get();
+    command.worldMatrix = mWorldMatrix;
+    command.worldBounds = getWorldBounds();
+    out.push_back(std::move(command));
 }
 
 void RLitSphere::onDestroy(IRenderer& renderer) {

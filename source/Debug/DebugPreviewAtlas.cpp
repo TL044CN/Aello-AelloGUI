@@ -24,8 +24,7 @@ namespace Aello::GUI {
 
 namespace {
 
-/// @brief Nearest-neighbor resize - these are small debug thumbnails, not production
-///        assets, so a cheap, dependency-free resize is enough
+/// @brief Nearest-neighbor resize an RGBA8 image
 std::vector<uint8_t> resizeRGBA8(const std::vector<uint8_t>& src, uint32_t srcWidth, uint32_t srcHeight,
                                  uint32_t dstWidth, uint32_t dstHeight) {
     std::vector<uint8_t> dst(static_cast<size_t>(dstWidth) * dstHeight * 4);

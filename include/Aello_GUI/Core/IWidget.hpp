@@ -31,21 +31,10 @@ namespace Aello::GUI {
 
 class Canvas;
 
-/// @brief Base interface for every retained-mode GUI widget (controls, containers,
-///        windows alike)
-/// @details Mirrors Aello::ILayer's own shape deliberately - a pixel-space bounding
-///          Rect (see Rect.hpp, the pixel<->NDC conversion primitive the engine itself
-///          doesn't provide), owned children, and the same input-hook signatures - so
-///          the dispatch conventions a consumer of Aello already knows (return true to
-///          consume, reverse/topmost-first order) carry over unchanged to the widget
-///          tree. Position-bearing input hooks take the current cursor position
-///          explicitly (rather than reading it off the event) because
-///          Aello::MouseButtonEvent carries no position of its own - GUILayer is
-///          responsible for caching the last Aello::CursorEvent position and passing it
-///          down, the same way Aello::ILayer's own default input handlers cache it for
-///          their camera controller. onCursorMove/onMouseButton/onMouseScroll all default
-///          to dispatching to children front-to-back (last-added first), stopping at the
-///          first that consumes the event.
+/// @brief Base interface for every retained-mode GUI widget
+/// @details Position-bearing input hooks take the cursor position explicitly because
+///          Aello::MouseButtonEvent carries no position. Dispatch order is front-to-back
+///          (last-added first), stopping at the first handler that consumes the event.
 /// @ingroup cpp_api
 class IWidget {
 protected:
@@ -57,23 +46,20 @@ protected:
     bool mEnabled = true;
 
 public:
-    /// @brief Construct a new IWidget object
     IWidget() = default;
 
-    /// @brief Virtual destructor for IWidget
     virtual ~IWidget() = default;
 
     /// @brief Add a child widget, taking ownership of it
-    /// @details Children paint back-to-front in insertion order, and are hit-tested
-    ///          front-to-back (last-added first) - so a later sibling visually overlaps,
-    ///          and also wins, an earlier one, matching Application::onEvent's own
-    ///          "reverse order, first consumer wins" convention for layers.
+    /// @details Children paint back-to-front in insertion order and are hit-tested
+    ///          front-to-back (last-added first). A later sibling visually overlaps and
+    ///          also consumes input before an earlier sibling.
     /// @param child The child widget to add
-    /// @return Non-owning pointer to the added child, for the caller to keep around
+    /// @return Non-owning pointer to the added child
     IWidget* addChild(std::unique_ptr<IWidget> child);
 
     /// @brief Get this widget's parent
-    /// @return The parent widget, or nullptr if this is a top-level (root) widget
+    /// @return The parent widget, or null if this is a top-level widget
     IWidget* getParent() const;
 
     /// @brief Get this widget's pixel-space bounding rect
@@ -81,51 +67,34 @@ public:
     const Rect& getRect() const;
 
     /// @brief Set this widget's pixel-space bounding rect
-    /// @details Virtual so a widget owning GPU-side geometry built from its rect (e.g.
-    ///          Panel's background quad) can rebuild that geometry when moved/resized
-    ///          after having already attached - see Panel::setRect() for the pattern.
-    ///          The base implementation just stores the rect; a plain leaf widget with no
-    ///          rect-derived GPU resources of its own never needs to override this.
+    /// @details Virtual so a widget owning GPU-side geometry built from its rect can
+    ///          rebuild when moved or resized. A widget with no GPU resources never
+    ///          needs to override this.
     /// @param rect The new bounding rect
     virtual void setRect(const Rect& rect);
 
-    /// @brief Shift this widget's rect by a pixel-space delta, and recursively shift
-    ///        every descendant by the same delta
-    /// @details Calls (the possibly-overridden) setRect() on this widget AND every
-    ///          descendant - not just this one - so a container's whole subtree moves
-    ///          together, each widget rebuilding whatever rect-derived GPU resources it
-    ///          owns (see setRect()'s own doc comment). This is what makes dragging a
-    ///          Window take its content children with it, rather than only moving the
-    ///          window's own chrome.
-    ///
-    ///          Virtual so a composite widget whose own setRect() already repositions
-    ///          its children itself (e.g. NumberInput, which lays its TextInput/+/-
-    ///          Button children out from its own rect rather than through addChild()+
-    ///          ISizer) can override this to skip the generic per-child recursion below -
-    ///          without that override, such a widget's children would be shifted twice:
-    ///          once by their parent's own setRect()-driven layout, once more by this
-    ///          method recursing into them independently afterward.
+    /// @brief Shift this widget's rect by a pixel-space delta and every descendant by
+    ///        the same delta
+    /// @details Calls setRect() on this widget and every descendant, so the whole subtree
+    ///          moves together. A composite widget whose setRect() already repositions
+    ///          children can override this to avoid shifting children twice.
     /// @param deltaPx The offset to shift by, in pixels
     virtual void translate(const glm::vec2& deltaPx);
 
-    /// @brief Get this widget's minimum size, for a parent's ISizer to lay out with
-    /// @details The base implementation returns the widget's current size, i.e. "however
-    ///          it was last explicitly sized" - correct as-is for a widget with a fixed,
-    ///          caller-chosen size; a content-driven control (e.g. a future Button that
-    ///          sizes itself to its label) would override this instead.
-    /// @return The minimum pixel size this widget should be laid out at
+    /// @brief Get this widget's minimum size for layout
+    /// @details The base implementation returns the widget's current size. A content-driven
+    ///          control (for example, a Button that sizes itself to its label) can override this.
+    /// @return The minimum pixel size this widget requires
     virtual glm::vec2 getMinSize() const;
 
     /// @brief Set whether this widget is visible
-    /// @details An invisible widget is skipped by onPaint() and never hit-tests true, but
-    ///          still receives onAttach()/onDetach()/onUpdate() - matching
-    ///          Aello::ILayer::setActive()'s own "still current, just not drawn/hit"
-    ///          semantics for an inactive layer.
+    /// @details An invisible widget is not painted and never hits input, but still
+    ///          receives onAttach(), onDetach(), and onUpdate().
     /// @param visible Whether this widget should be visible
     void setVisible(bool visible);
 
     /// @brief Get whether this widget is visible
-    /// @return True if visible (the default)
+    /// @return True if visible, false if not
     bool isVisible() const;
 
     /// @brief Set whether this widget accepts input
@@ -133,23 +102,22 @@ public:
     void setEnabled(bool enabled);
 
     /// @brief Get whether this widget accepts input
-    /// @return True if enabled (the default)
+    /// @return True if enabled, false if not
     bool isEnabled() const;
 
     /// @brief Check whether a pixel-space point falls within this widget
-    /// @details Overridable for a widget whose interactive area isn't its plain
-    ///          rectangular bounds (e.g. a future rounded/irregular control) - the
-    ///          default is a plain Rect::contains() test, gated on visibility.
+    /// @details Default is a Rect::contains() test, gated on visibility. Override for
+    ///          a widget whose interactive area is not rectangular.
     /// @param point The point to test, in the same pixel space as getRect()
     /// @return True if the point hits this widget
     virtual bool hitTest(const glm::vec2& point) const;
 
-    /// @brief Create this widget's (and every descendant's) GPU-side resources
-    /// @param canvas The shared drawing/pipeline resources this widget paints with
+    /// @brief Create this widget and every descendant's GPU-side resources
+    /// @param canvas The shared drawing and pipeline resources
     /// @param renderer The renderer to create resources against
     virtual void onAttach(Canvas& canvas, IRenderer& renderer);
 
-    /// @brief Destroy this widget's (and every descendant's) GPU-side resources
+    /// @brief Destroy this widget and every descendant's GPU-side resources
     /// @param renderer The renderer to destroy resources against
     virtual void onDetach(IRenderer& renderer);
 
@@ -157,26 +125,17 @@ public:
     /// @param deltaTime Time elapsed since the last update, in seconds
     virtual void onUpdate(float deltaTime);
 
-    /// @brief Whether this widget wants an offscreen appearance-capture pass performed
-    ///        this frame (see performFreezeCapture())
-    /// @details Default: false. Mirrors Aello::ILayer::onShadowPass()'s default no-op -
-    ///          only Aello::GUI::Window overrides this, to freeze its appearance into a
-    ///          texture at the start of a drag so the real subtree doesn't need to
-    ///          rebuild its GPU geometry every drag-move frame (see Window's own doc
-    ///          comment). GUILayer::onShadowPass() polls this once per frame via
-    ///          forEachCaptureRequest() below, at the one point in the frame an
-    ///          offscreen pass can actually be recorded (see IRenderer::
-    ///          beginOffscreenPass()'s own doc comment on frame-timing constraints).
+    /// @brief Whether this widget wants an offscreen appearance-capture pass this frame
+    /// @details Default: false. Override to request a freeze-capture for optimization
+    ///          (for example, Window freezes its appearance into a texture at the start
+    ///          of a drag).
     /// @return True if performFreezeCapture() should be called this frame
     virtual bool needsFreezeCapture() const;
 
-    /// @brief Perform the offscreen appearance-capture this widget requested via
-    ///        needsFreezeCapture()
-    /// @details Default: no-op. Only ever called when needsFreezeCapture() just
-    ///          returned true, from GUILayer::onShadowPass() (i.e. after this frame's
-    ///          onUpdate() pass, before beginMainPass()) - see Window::
-    ///          performFreezeCapture() for the concrete implementation.
-    /// @param canvas This widget tree's shared drawing/pipeline resources
+    /// @brief Perform the offscreen appearance-capture this widget requested
+    /// @details Default: no-op. Only called after onUpdate() and before the main render
+    ///          pass, when needsFreezeCapture() returned true.
+    /// @param canvas The shared drawing and pipeline resources
     /// @param renderer The renderer to record the offscreen pass against
     virtual void performFreezeCapture(Canvas& canvas, IRenderer& renderer);
 
@@ -234,24 +193,15 @@ public:
     /// @return True if the event was consumed
     virtual bool onChar(const CharEvent& event);
 
-    /// @brief Whether this widget can hold keyboard focus (see IInputContext::requestFocus())
-    /// @details Default: false. A widget wanting keyboard input (e.g. a text input)
-    ///          overrides this to return true, and calls
-    ///          IInputContext::requestFocus(this) from its own onMouseButton() when
-    ///          clicked - acceptsFocus() itself doesn't grant focus, it's only consulted
-    ///          by whatever decides to try (nothing in Aello_GUI currently enforces it
-    ///          before calling requestFocus(), so this is advisory for now, not a hard
-    ///          gate).
+    /// @brief Whether this widget can hold keyboard focus
+    /// @details Default: false. A text input or similar widget overrides this to return
+    ///          true and calls IInputContext::requestFocus(this) from onMouseButton().
     /// @return True if this widget can hold keyboard focus
     virtual bool acceptsFocus() const;
 
-    /// @brief Called when this widget gains keyboard focus
-    /// @details Default: no-op.
     virtual void onFocusGained();
 
-    /// @brief Called when this widget loses keyboard focus (something else took it, or
-    ///        IInputContext::clearFocus() was called - e.g. a click outside this widget)
-    /// @details Default: no-op.
+    /// @brief Called when this widget loses keyboard focus
     virtual void onFocusLost();
 };
 

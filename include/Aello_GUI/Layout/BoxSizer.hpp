@@ -24,15 +24,8 @@ enum class Orientation {
     Vertical    ///< Items placed top to bottom
 };
 
-/// @brief Arranges items in a single row (Orientation::Horizontal) or column
-///        (Orientation::Vertical)
-/// @details Every item's cross-axis size fills the available cross space (minus its own
-///          border) - there are no per-item alignment flags in this first version, every
-///          item stretches to fill. Along the main axis: a proportion-0 item gets exactly
-///          its IWidget::getMinSize(); a proportion>0 item instead gets a share of
-///          whatever main-axis space is left over after every proportion-0 item and every
-///          item's border is reserved, weighted by its proportion relative to its
-///          proportion>0 siblings.
+/// @brief Arranges items in a single row or column
+/// @details Proportion-0 items get their minimum size. Proportion>0 items share remaining space.
 /// @ingroup cpp_api
 class BoxSizer : public ISizer {
 private:

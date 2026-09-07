@@ -12,12 +12,9 @@
  *
  * @section aello_gui_guide_layout_page_overview Overview
  *
- * An Aello::GUI::ISizer computes and applies its registered items' Aello::GUI::Rects -
- * nothing more. It never owns or paints anything; a widget must still separately be added
- * as an actual child of its container (Aello::GUI::Panel::addChild()) for painting/hit-
- * testing/attach dispatch to reach it. `Panel::addChild(child, proportion, borderPx)` does
- * both at once: it calls the plain `IWidget::addChild()` AND, if the panel has a sizer set
- * (`Panel::setSizer()`), registers the same widget with it via `ISizer::add()`.
+ * An Aello::GUI::ISizer computes rects for registered items. Use
+ * `Panel::addChild(widget, proportion, border)` to add a widget and register it with the
+ * sizer.
  *
  * @code{.cpp}
  * auto window = std::make_unique<Window>(font, "My Window");
@@ -47,41 +44,12 @@
  * equals what `PopupWindow::setRoot()` / `GUILayer::addWidget()` will store) -
  * never capture the builder itself, which is a stack temporary.
  *
- * Layout runs exactly once, in `Panel::onAttach()`, over `Panel::getContentRect()` (the
- * base implementation returns the whole panel; Aello::GUI::Window overrides it to exclude
- * its title bar strip) - before children build their own GPU resources at whatever rect
- * that computed for them. It is NOT re-run on a later resize (see the
- * [Widgets](@ref aello_gui_guide_widgets_page) guide's own note on `setRect()` vs
- * `translate()` for why a pure reposition doesn't need it to be).
- *
  * @section aello_gui_guide_layout_page_boxsizer BoxSizer
  *
- * Arranges items in a single row (`Orientation::Horizontal`) or column
- * (`Orientation::Vertical`). Every item's cross-axis size fills the available cross space
- * (minus its own border) - there are no per-item alignment flags in this first version.
- * Along the main axis: a proportion-0 item gets exactly its `IWidget::getMinSize()`; a
- * proportion>0 item instead gets a share of whatever main-axis space is left over after
- * every proportion-0 item and every item's border is reserved, weighted by its proportion
- * relative to its proportion>0 siblings - the same `Add(widget, proportion, flags, border)`
- * mental model wxWidgets' own wxBoxSizer uses.
+ * Arranges items horizontally or vertically. Proportion-0 items get their minimum size;
+ * proportion > 0 items share remaining space proportionally.
  *
  * @section aello_gui_guide_layout_page_gridsizer GridSizer
  *
- * Arranges items left-to-right, top-to-bottom into a grid of uniform-size cells
- * (`availableRect.size / (cols, rows)`, minus each item's own border). There is no
- * per-item proportion - a uniform grid has nothing for a proportion to mean, so
- * `GridSizer::add()`'s proportion parameter is ignored. Adding more items than
- * `rows * cols` still places them (continuing the same row-major pattern), extending past
- * the nominal grid height rather than silently dropping a widget the caller explicitly
- * added.
- *
- * @section aello_gui_guide_layout_page_content_driven Content-driven sizing
- *
- * `IWidget::getMinSize()`'s base implementation returns the widget's current size ("however
- * it was last explicitly sized") - correct for a fixed-size widget, but a control whose
- * natural size depends on its content overrides it instead. Aello::GUI::Label,
- * Aello::GUI::Button, and Aello::GUI::Checkbox all measure their own label text via
- * Aello::GUI::Canvas::measureTextWidth() (Aello::IFontAsset exposes per-glyph advance but
- * no whole-string measurement of its own) to size themselves without the caller having to
- * pre-compute anything.
+ * Arranges items in a uniform grid (rows x columns).
  */

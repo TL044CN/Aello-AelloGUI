@@ -23,15 +23,10 @@
 
 namespace Aello::GUI {
 
-/// @brief A Panel with a title bar (draggable, titled) and a close button
-/// @details While dragging, the real subtree is painted once into an
-///          offscreen texture and hidden (see
-///          needsFreezeCapture()/performFreezeCapture()); a single quad
-///          tracks the cursor by sampling that texture instead of rebuilding
-///          descendant GPU geometry every frame. The real subtree is
-///          restored with one translate() call at drag-end. A content child
-///          that changes while the window is frozen (mid-drag) won't
-///          visibly update until the drag ends.
+/// @brief A Panel with a draggable title bar and a close button
+/// @details While dragging, the window appears is captured into a texture. The content
+///          is not repainted until the drag ends. Content children that change during a
+///          drag do not update visibly.
 /// @ingroup cpp_api
 class Window : public Panel {
 private:
@@ -58,15 +53,9 @@ private:
     bool mDragging = false;
     glm::vec2 mDragOffset{0.0f, 0.0f};
 
-    /// @brief The drag's latest target position, applied (and cleared) once by
-    ///        the next onUpdate()
     glm::vec2 mPendingDragPosition{0.0f, 0.0f};
     bool mHasPendingDragMove = false;
 
-    /// @brief Whether the cursor has moved at all since this drag started -
-    ///        unlike mHasPendingDragMove (cleared by onUpdate() every time it
-    ///        consumes a move), this stays true for the drag's whole
-    ///        remaining duration once set.
     bool mDragHasMoved = false;
 
     bool mClosePressed = false;
@@ -75,114 +64,67 @@ private:
     bool mMinimizePressed = false;
     bool mMinimizeHovered = false;
 
-    /// @brief True while this window is collapsed to just its title bar - see
-    ///        toggleMinimize()
-    bool mMinimized = false;
-
-    /// @brief This window's rect immediately before it was minimized, restored
-    ///        by toggleMinimize() when un-minimized - only meaningful while
-    ///        mMinimized is true
-    Rect mExpandedRect;
+    bool mMinimized = false; ///< True if collapsed to title bar only
+    Rect mExpandedRect;      ///< Restored when un-minimized
 
     std::function<void()> mOnClose;
 
-    /// @brief Set true synchronously at drag-start (onMouseButton); polled by
-    ///        needsFreezeCapture(), cleared by performFreezeCapture() once the
-    ///        capture has actually happened - see this class's own doc comment
-    bool mCaptureRequested = false;
-
-    /// @brief True once performFreezeCapture() has run, until drag-end restores
-    ///        the real subtree - see this class's own doc comment
-    bool mFrozen = false;
+    bool mCaptureRequested = false; ///< Set at drag-start, cleared after capture
+    bool mFrozen = false;           ///< True while drag freeze is active
 
     std::shared_ptr<IRenderTarget> mCaptureRenderTarget;
     std::unique_ptr<RScreenQuad> mDragQuad;
 
-    /// @brief Cumulative cursor delta since freeze-start, in pixels - pushed as
-    ///        aello_gui_drag_quad_vert.hlsl's "offsetNdc" constant every frame
-    ///        while frozen
-    glm::vec2 mDragQuadOffsetPx{0.0f, 0.0f};
+    glm::vec2 mDragQuadOffsetPx{0.0f, 0.0f}; ///< Cursor delta during frozen drag
 
     Rect getTitleBarRect() const;
     Rect getCloseButtonRect() const;
-
-    /// @brief Get the minimize button's rect - immediately left of the close
-    ///        button, same size/vertical centering
     Rect getMinimizeButtonRect() const;
 
-    /// @brief (Re)build the title bar/close/minimize button quads at their
-    ///        current rects
     void rebuildQuads();
-
-    /// @brief (Re)build the title text at its current position
     void rebuildTitleText();
-
-    /// @brief Toggle between minimized (collapsed to just the title bar, every
-    ///        content child hidden) and restored (mExpandedRect, every content
-    ///        child visible again)
-    /// @details Explicitly toggles each content child's visibility -
-    ///          Aello_GUI has no clip/viewport widget, so shrinking mRect
-    ///          alone wouldn't hide them.
     void toggleMinimize();
 
 public:
-    /// @brief Construct a window
-    /// @param font The font to render the title with - must outlive this window
-    /// @param title The window's title bar text
-    /// @param backgroundColor The window's content-area background color (RGBA)
+    /// @brief Create a window with the given font, title, and content background color
+    /// @param font The font to render the title with. Must outlive this window.
+    /// @param title The title bar text
+    /// @param backgroundColor The content background color (RGBA)
     Window(std::shared_ptr<IFontAsset> font, std::string title,
            const glm::vec4& backgroundColor = glm::vec4(0.12f, 0.12f, 0.16f, 0.95f));
 
-    /// @brief Set the callback invoked when this window's close button is clicked
-    /// @param callback The callback to invoke
+    /// @brief Set the callback invoked when the close button is clicked
+    /// @param callback The callback function
     void setOnClose(std::function<void()> callback);
 
-    /// @brief Get the area below the title bar - where content children are laid out
+    /// @brief Get the area below the title bar where children are laid out
     Rect getContentRect() const override;
 
-    /// @brief Reposition this window, rebuilding its background/title bar/close
-    /// button -
-    ///        rebuilding the title text too, UNLESS a drag is in progress (see
-    ///        this class's own doc comment)
+    /// @brief Rebuild the window geometry after resizing
     void setRect(const Rect& rect) override;
 
-    /// @brief Build this window's background/content (via Panel::onAttach()) plus
-    /// its
-    ///        title bar, close button, and title text
+    /// @brief Build the window's background, content, title bar, and buttons
     void onAttach(Canvas& canvas, IRenderer& renderer) override;
 
-    /// @brief Destroy this window's title bar/close button/title text, then its
-    ///        background/content (via Panel::onDetach())
+    /// @brief Destroy the window's chrome and content
     void onDetach(IRenderer& renderer) override;
 
-    /// @brief While frozen, update only the drag-quad's push-constant offset;
-    /// otherwise
-    ///        apply this frame's pending drag move (if any), then update children
+    /// @brief Apply pending drag moves or update the drag freeze offset
     void onUpdate(float deltaTime) override;
 
-    /// @brief While frozen, draw only the drag quad (the real subtree is entirely
-    ///        skipped); otherwise paint this window's background/content, then
-    ///        its title bar chrome on top - see this class's own doc comment
+    /// @brief Paint the window, or its frozen drag representation if dragging
     void onPaint(Canvas& canvas, IRenderer& renderer) override;
 
-    /// @brief Track close-button hover, and record an in-progress drag's latest
-    /// position
-    ///        (applied by the next onUpdate(), not immediately - see this class's
-    ///        own doc comment)
+    /// @brief Track close-button hover and record drag movement
     bool onCursorMove(const glm::vec2& pointPx, const CursorEvent& event, IInputContext& input) override;
 
-    /// @brief Start a title-bar drag or a close-button press, or fall through to
-    /// content
+    /// @brief Start a title-bar drag or process a close-button press
     bool onMouseButton(const glm::vec2& pointPx, const MouseButtonEvent& event, IInputContext& input) override;
 
-    /// @brief Whether this window wants its appearance captured for drag-freeze
-    /// this frame
+    /// @brief Whether to freeze the window's appearance for drag optimization
     bool needsFreezeCapture() const override;
 
-    /// @brief Render this window's current subtree once into an offscreen
-    /// texture, then
-    ///        switch to painting a single quad sampling it - see this class's own
-    ///        doc comment
+    /// @brief Capture the window's appearance into a texture for drag-dragging
     void performFreezeCapture(Canvas& canvas, IRenderer& renderer) override;
 };
 

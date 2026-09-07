@@ -43,15 +43,14 @@ private:
 
 public:
     /// @brief Construct a lit sphere
-    /// @param pipelineDesc Pipeline descriptor to draw with (from a Material's instantiated pipeline)
-    /// @param center World-space center of the sphere
+    /// @param pipelineDesc Pipeline descriptor to draw with
+    /// @param center World-space center
     /// @param radius World-space radius
-    /// @param uvRect UV sub-rect mapped across the whole sphere (equirectangular)
-    /// @param rings Latitude subdivisions (pole to pole)
-    /// @param segments Longitude subdivisions (around the equator)
-    /// @param counterClockwise See RLitCube's own doc comment on its identically-named
-    ///                         parameter - this sphere is wound clockwise-as-seen-from-
-    ///                         outside by default, matching the same convention
+    /// @param uvRect UV sub-rect mapped across the sphere
+    /// @param rings Latitude subdivisions
+    /// @param segments Longitude subdivisions
+    /// @param counterClockwise Whether to use counter-clockwise winding (default:
+    ///                         clockwise)
     RLitSphere(const ResolvedPipelineDesc& pipelineDesc, const glm::vec3& center, float radius,
                const UVRect& uvRect = UVRect::identity(), uint32_t rings = 16, uint32_t segments = 24,
                bool counterClockwise = false)
@@ -59,10 +58,9 @@ public:
           mSegments(segments), mCounterClockwise(counterClockwise) {}
 
     void onInit(IRenderer& renderer) override;
-    void onRender(IPipeline& pipeline) override;
+    void collectDrawCommands(std::vector<DrawCommand>& out) const override;
     void onDestroy(IRenderer& renderer) override;
 
-    /// @brief A sphere's bounding sphere is itself
     std::optional<BoundingSphere> getBoundingSphere() const override;
 
     /// @brief Draw this sphere's geometry into a bound depth-only shadow-cast pipeline

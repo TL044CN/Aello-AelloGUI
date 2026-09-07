@@ -12,61 +12,15 @@
  *
  * @section aello_gui_guide_buildsystem_page_overview Overview
  *
- * Aello_GUI mirrors Aello's own CMake conventions - a `SHARED` library target under the
- * same `Aello::` namespace as the engine, exposed as `Aello::GUI`, built the same way
- * Aello_Example already builds Aello itself:
+ * Build Aello_GUI as a submodule:
  *
  * @code{.cmake}
- * add_subdirectory(submodules/Aello)      # Aello_GUI's CMakeLists.txt requires this first
+ * add_subdirectory(submodules/Aello)
  * add_subdirectory(submodules/Aello_GUI)
- *
- * add_executable(MyApp source/main.cpp)
- * # Aello::Aello is an umbrella target aggregating every Aello module present in this
- * # configure run (here: the engine + Aello_GUI) - link Aello::GUI directly instead if you
- * # only want GUI's own usage requirements without the aggregation.
  * target_link_libraries(MyApp PUBLIC Aello::Aello)
+ * aello_gui_add_shaders(MyApp)  # Compile GUI shaders
  * @endcode
  *
- * Aello_GUI can also be consumed as an installed CMake package instead of a submodule -
- * `find_package(Aello_GUI CONFIG REQUIRED)` finds it (and transitively `find_package(Aello)`)
- * given `CMAKE_PREFIX_PATH` pointing at wherever it was `cmake --install`ed to. Both forms
- * define the exact same `Aello::GUI` / `Aello::Aello` targets, so consuming code doesn't need
- * to change based on which one is in play; see
- * [Aello's own Build System guide](@ref aello_guide_buildsystem_page) for the umbrella
- * target's find_package()/add_subdirectory() fallback pattern, which applies here too.
- *
- * @section aello_gui_guide_buildsystem_page_shaders Bundled shaders
- *
- * Aello_GUI ships its own internal chrome shaders (see Aello_GUI/shaders/) - a screen-space
- * vertex shader shared by a solid-color and a text fragment shader, the same two pipelines
- * Aello::GUI::Canvas creates. `aello_gui_add_shaders(<target>)` compiles them into a
- * consuming application's own build output, alongside that application's own shaders:
- *
- * @code{.cmake}
- * aello_gui_add_shaders(MyApp)
- * @endcode
- *
- * This has to be a separate step a consuming application calls itself, rather than
- * something Aello_GUI's own CMakeLists.txt does automatically as part of building the
- * library: Aello::IRenderer::loadShader() resolves paths relative to the running
- * executable's OWN working directory, not to wherever Aello_GUI itself was built, so the
- * compiled `.spv` files need to land in the consuming application's build output, not
- * Aello_GUI's own isolated one. `aello_gui_add_shaders()` is a thin wrapper around Aello's
- * own `aello_add_shaders()` (already globally available once `submodules/Aello` has been
- * `add_subdirectory()`'d - CMake function/macro definitions aren't scoped to the directory
- * that defines them the way variables are), pointed at Aello_GUI's own bundled `shaders/`
- * directory instead of a directory the caller provides.
- *
- * @section aello_gui_guide_buildsystem_page_docs Documentation
- *
- * `submodules/Aello_GUI/CMakeFiles/doxygen.cmake` is a copy of Aello's own - the exact
- * same `add_doxygen_input()`/`finalize_doxygen_input()` mechanism, generating a `docs`
- * target (`ninja docs`) from `submodules/Aello_GUI/docs/*.dox` plus this addon's own
- * `include/`/`source/` trees. When Aello_GUI is built as a submodule of an application
- * that ALSO already defines this same shared Doxygen subsystem (as Aello_Example does,
- * via Aello itself), Aello_GUI's own inclusion detects that and contributes its files to
- * the SAME aggregate `docs` target instead of trying to create a second one under the same
- * name - see the guard at the top of `doxygen.cmake` (`DOXYGEN_SUBSYSTEM_DEFINED`). Built
- * standalone (Aello_GUI as its own top-level CMake project, not a submodule), it produces
- * its own complete, independent set of docs.
+ * Aello_GUI can also be installed as a CMake package via
+ * `find_package(Aello_GUI CONFIG REQUIRED)`.
  */

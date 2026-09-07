@@ -17,6 +17,8 @@
 
 #include <GLFW/glfw3.h>
 
+#include <Aello/Renderer/Scene/DrawCommand.hpp>
+
 namespace Aello::GUI {
 
 namespace {
@@ -182,12 +184,12 @@ void TextInput::onPaint(Canvas& canvas, IRenderer& renderer) {
     solidPipeline.bind(renderer);
     solidPipeline.setPushConstant<glm::vec4>("color", mFocused ? mFocusedBackgroundColor : mBackgroundColor);
     solidPipeline.pushConstants();
-    mBackgroundQuad->onRender(solidPipeline);
+    Aello::submitDrawCommands(solidPipeline, *mBackgroundQuad);
 
     if (mFocused && mCaretVisible && mCaretQuad) {
         solidPipeline.setPushConstant<glm::vec4>("color", mCaretColor);
         solidPipeline.pushConstants();
-        mCaretQuad->onRender(solidPipeline);
+        Aello::submitDrawCommands(solidPipeline, *mCaretQuad);
     }
     solidPipeline.unbind(renderer);
 
@@ -196,7 +198,7 @@ void TextInput::onPaint(Canvas& canvas, IRenderer& renderer) {
         textPipeline.bind(renderer);
         textPipeline.setPushConstant<glm::vec4>("tint", mTextColor);
         textPipeline.pushConstants();
-        mTextRenderable->onRender(textPipeline);
+        Aello::submitDrawCommands(textPipeline, *mTextRenderable);
         textPipeline.unbind(renderer);
     }
 
@@ -267,8 +269,6 @@ bool TextInput::onKeyboard(const KeyboardEvent& event) {
         if (mOnSubmit) mOnSubmit(mText);
         return true;
     default:
-        // Still consumed - a focused text field swallows every key so nothing beneath
-        // the GUI layer (e.g. a camera controller bound to WASD) reacts while typing.
         return true;
     }
 }

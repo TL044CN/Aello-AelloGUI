@@ -15,6 +15,8 @@
 #include <Aello/Renderer/IPipeline.hpp>
 #include <Aello/Renderer/IRenderer.hpp>
 
+#include <Aello/Renderer/Scene/DrawCommand.hpp>
+
 namespace Aello::GUI {
 
 Panel::Panel(const glm::vec4& backgroundColor) : mBackgroundColor(backgroundColor) {}
@@ -79,7 +81,7 @@ void Panel::onPaint(Canvas& canvas, IRenderer& renderer) {
     pipeline.bind(renderer);
     pipeline.setPushConstant<glm::vec4>("color", mBackgroundColor);
     pipeline.pushConstants();
-    mBackgroundQuad->onRender(pipeline);
+    Aello::submitDrawCommands(pipeline, *mBackgroundQuad);
     pipeline.unbind(renderer);
 
     IWidget::onPaint(canvas, renderer);

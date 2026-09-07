@@ -17,6 +17,8 @@
 
 #include <GLFW/glfw3.h>
 
+#include <Aello/Renderer/Scene/DrawCommand.hpp>
+
 namespace Aello::GUI {
 
 Button::Button(std::shared_ptr<IFontAsset> font, std::string label, const glm::vec4& normalColor,
@@ -92,14 +94,14 @@ void Button::onPaint(Canvas& canvas, IRenderer& renderer) {
     solidPipeline.bind(renderer);
     solidPipeline.setPushConstant<glm::vec4>("color", color);
     solidPipeline.pushConstants();
-    mBackgroundQuad->onRender(solidPipeline);
+    Aello::submitDrawCommands(solidPipeline, *mBackgroundQuad);
     solidPipeline.unbind(renderer);
 
     auto& textPipeline = canvas.getTextPipeline();
     textPipeline.bind(renderer);
     textPipeline.setPushConstant<glm::vec4>("tint", mTextColor);
     textPipeline.pushConstants();
-    mLabelText->onRender(textPipeline);
+    Aello::submitDrawCommands(textPipeline, *mLabelText);
     textPipeline.unbind(renderer);
 
     IWidget::onPaint(canvas, renderer);

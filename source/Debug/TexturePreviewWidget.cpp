@@ -14,6 +14,8 @@
 #include <Aello/Renderer/IPipeline.hpp>
 #include <Aello/Renderer/IRenderer.hpp>
 
+#include <Aello/Renderer/Scene/DrawCommand.hpp>
+
 namespace Aello::GUI {
 
 TexturePreviewWidget::TexturePreviewWidget(const glm::vec2& size, BindFn bindFn, const UVRect& uvRect)
@@ -64,7 +66,7 @@ void TexturePreviewWidget::onPaint(Canvas& canvas, IRenderer& renderer) {
     if (canvas.isCapturing()) return;
 
     mPipeline->bind(renderer);
-    mQuad->onRender(*mPipeline);
+    Aello::submitDrawCommands(*mPipeline, *mQuad);
     mPipeline->unbind(renderer);
 
     IWidget::onPaint(canvas, renderer);

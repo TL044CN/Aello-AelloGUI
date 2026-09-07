@@ -14,6 +14,8 @@
 #include <Aello/Renderer/IShader.hpp>
 #include <Aello/Renderer/PipelineDesc.hpp>
 
+#include <Aello/Renderer/Scene/DrawCommand.hpp>
+
 namespace Aello::GUI {
 
 namespace {
@@ -248,9 +250,9 @@ void AssetPreviewLayer::onShadowPass(IRenderer& renderer) {
             mMaterial.pipeline->bind(renderer);
             mMaterial.pushParameters();
             if (mPrimitive == AssetPreviewPrimitive::Cube && mCube) {
-                mCube->onRender(*mMaterial.pipeline);
+                Aello::submitDrawCommands(*mMaterial.pipeline, *mCube);
             } else if (mSphere) {
-                mSphere->onRender(*mMaterial.pipeline);
+                Aello::submitDrawCommands(*mMaterial.pipeline, *mSphere);
             }
             mMaterial.pipeline->unbind(renderer);
         }
@@ -267,7 +269,7 @@ void AssetPreviewLayer::onShadowPass(IRenderer& renderer) {
         if (mParticlePipeline && mEmitter) {
             pushCameraTo(*mParticlePipeline, renderer);
             mParticlePipeline->bind(renderer);
-            mEmitter->onRender(*mParticlePipeline);
+            Aello::submitDrawCommands(*mParticlePipeline, *mEmitter);
             mParticlePipeline->unbind(renderer);
         }
         break;

@@ -27,14 +27,8 @@ namespace Aello::GUI {
 
 class Canvas;
 
-/// @brief A push button: a solid background quad (tinted by hover/pressed
-/// state) with a
-///        centered text label
-/// @details Uses IInputContext::captureMouse() on press so a fast drag off the
-/// button
-///          before releasing is tracked correctly (see onMouseButton()) - the
-///          click only commits if the release lands back inside the button,
-///          standard push-button behavior.
+/// @brief A clickable button with a label and hover/pressed states
+/// @details Captures mouse on press and commits only if the release lands inside.
 /// @ingroup cpp_api
 class Button : public IWidget {
 private:
@@ -54,66 +48,52 @@ private:
 
     std::function<void()> mOnClick;
 
-    /// @brief Captured in onAttach() - needed by setRect() to rebuild this
-    /// button's
-    ///        quad/label if moved after it's already attached (see
-    ///        Window::translate())
-    Canvas* mCanvas = nullptr;
-    IRenderer* mRenderer = nullptr;
+    Canvas* mCanvas = nullptr;      ///< Captured in onAttach(), used by setRect()
+    IRenderer* mRenderer = nullptr; ///< Captured in onAttach(), used by setRect()
 
-    /// @brief (Re)build the background quad and label text at this button's
-    /// current
-    ///        rect - shared by onAttach() and setRect()
     void rebuild();
 
 public:
-    /// @brief Construct a button
-    /// @param font The font to render the label with - must outlive this button
-    /// @param label The button's text label
-    /// @param normalColor The background color when idle
-    /// @param hoverColor The background color while hovered
-    /// @param pressedColor The background color while pressed
-    /// @param textColor The label's tint color
+    /// @brief Create a button with the given label and colors
+    /// @param font The font to render the label. Must outlive this button.
+    /// @param label The button label text
+    /// @param normalColor Background color when idle
+    /// @param hoverColor Background color while hovered
+    /// @param pressedColor Background color while pressed
+    /// @param textColor Label text color
     Button(std::shared_ptr<IFontAsset> font, std::string label,
            const glm::vec4& normalColor = glm::vec4(0.25f, 0.25f, 0.3f, 1.0f),
            const glm::vec4& hoverColor = glm::vec4(0.32f, 0.32f, 0.4f, 1.0f),
            const glm::vec4& pressedColor = glm::vec4(0.18f, 0.18f, 0.22f, 1.0f),
            const glm::vec4& textColor = glm::vec4(1.0f));
 
-    /// @brief Set the callback invoked when this button is clicked (pressed, then
-    ///        released with the cursor still inside its bounds)
-    /// @param callback The callback to invoke
+    /// @brief Set the click callback
+    /// @param callback Called when pressed then released inside the button
     void setOnClick(std::function<void()> callback);
 
-    /// @brief Change this button's label text, rebuilding it if already attached
-    /// @details No-op if `label` is unchanged - safe to call every frame with a
-    ///          recomputed value (e.g. a toggle button whose text tracks external
-    ///          state)
+    /// @brief Change the label text
+    /// @details Safe to call every frame with recomputed values. No-op if unchanged.
     /// @param label The new label text
     void setLabel(std::string label);
 
     glm::vec2 getMinSize() const override;
 
-    /// @brief Reposition this button, rebuilding its quad/label if already
-    /// attached
+    /// @brief Rebuild the button geometry after resizing
     void setRect(const Rect& rect) override;
 
-    /// @brief Build this button's background quad and label text at its current
-    /// rect
+    /// @brief Build the button's background and label
     void onAttach(Canvas& canvas, IRenderer& renderer) override;
 
-    /// @brief Destroy this button's background quad and label text
+    /// @brief Destroy the button's background and label
     void onDetach(IRenderer& renderer) override;
 
-    /// @brief Draw this button's background (tinted by hover/pressed state) and
-    /// label
+    /// @brief Paint the button (tinted by hover/pressed state) and label
     void onPaint(Canvas& canvas, IRenderer& renderer) override;
 
-    /// @brief Track whether the cursor is currently hovering this button
+    /// @brief Track hover state
     bool onCursorMove(const glm::vec2& pointPx, const CursorEvent& event, IInputContext& input) override;
 
-    /// @brief Press-and-capture on press; commit the click on release only if
-    /// still inside
+    /// @brief Handle press and release
     bool onMouseButton(const glm::vec2& pointPx, const MouseButtonEvent& event, IInputContext& input) override;
 };
 

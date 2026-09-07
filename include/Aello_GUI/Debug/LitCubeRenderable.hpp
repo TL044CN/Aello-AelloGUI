@@ -67,10 +67,9 @@ public:
           mCounterClockwise(params.counterClockwise) {}
 
     void onInit(IRenderer& renderer) override;
-    void onRender(IPipeline& pipeline) override;
+    void collectDrawCommands(std::vector<DrawCommand>& out) const override;
     void onDestroy(IRenderer& renderer) override;
 
-    /// @brief A cube's bounding sphere
     std::optional<BoundingSphere> getBoundingSphere() const override {
         constexpr float ceHalfDiagonalFactor = 0.8660254f; // sqrt(3)/2
         return BoundingSphere{mCenter, mSize * ceHalfDiagonalFactor};
