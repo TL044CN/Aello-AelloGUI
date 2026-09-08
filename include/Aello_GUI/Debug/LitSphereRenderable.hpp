@@ -30,8 +30,6 @@ namespace Aello::GUI {
 class RLitSphere : public IRenderable {
 private:
     std::unique_ptr<VertexBuffer> mVertexBuffer;
-    std::unique_ptr<VertexBuffer> mShadowVertexBuffer;
-    IPipeline* mShadowCastPipeline = nullptr;
     ResolvedPipelineDesc mPipelineDesc;
     glm::vec3 mCenter;
     float mRadius;
@@ -62,10 +60,6 @@ public:
     void onDestroy(IRenderer& renderer) override;
 
     std::optional<BoundingSphere> getBoundingSphere() const override;
-
-    /// @brief Draw this sphere's geometry into a bound depth-only shadow-cast pipeline
-    /// @param shadowCastPipeline The bound depth-only shadow-cast pipeline
-    void onShadowPass(IPipeline& shadowCastPipeline);
 };
 
 } // namespace Aello::GUI

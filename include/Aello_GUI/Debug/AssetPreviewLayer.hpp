@@ -91,7 +91,7 @@ public:
 
     void onRender(IRenderer& renderer) override;
 
-    void onShadowPass(IRenderer& renderer) override;
+    void onOffscreenPass(IRenderer& renderer) override;
     void onUpdate(float deltaTime, IRenderer& renderer) override;
 
     /// @name Event handlers - always return false

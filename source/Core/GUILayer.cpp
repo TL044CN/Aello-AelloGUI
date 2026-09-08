@@ -64,7 +64,7 @@ void GUILayer::onUpdate(float deltaTime, Aello::IRenderer& renderer) {
         root->onUpdate(deltaTime);
 }
 
-void GUILayer::onShadowPass(Aello::IRenderer& renderer) {
+void GUILayer::onOffscreenPass(Aello::IRenderer& renderer) {
     for (auto& root : mRoots) {
         root->forEachCaptureRequest([&](IWidget& widget) {
             widget.performFreezeCapture(mCanvas, renderer);

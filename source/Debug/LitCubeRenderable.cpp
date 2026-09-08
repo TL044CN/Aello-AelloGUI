@@ -14,6 +14,8 @@
 #include <Aello/Renderer/IPipeline.hpp>
 #include <Aello/Renderer/IRenderer.hpp>
 #include <Aello/Renderer/Renderables/Detail/LitPrimitiveCommon.hpp>
+#include <Aello/Renderer/Renderables/Detail/RenderableUtil.hpp>
+#include <Aello/Renderer/VertexBuffer.hpp>
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -120,14 +122,6 @@ void RLitCube::collectDrawCommands(std::vector<DrawCommand>& out) const {
 
 void RLitCube::onDestroy(IRenderer& renderer) {
     Detail::destroyVertexBuffer(renderer, mPipelineDesc, mVertexBuffer);
-    Detail::destroyShadowBuffer(mShadowVertexBuffer, mShadowCastPipeline);
-}
-
-void RLitCube::onShadowPass(IPipeline& shadowCastPipeline) {
-    Detail::drawShadowPass(shadowCastPipeline, mShadowVertexBuffer, mShadowCastPipeline, mWorldMatrix, [&] {
-        return buildVertices(mSize, mSideUVRect, mTopUVRect, mBottomUVRect, mTileRepeatX, mTileRepeatY,
-                             mCounterClockwise);
-    });
 }
 
 } // namespace Aello::GUI

@@ -141,7 +141,7 @@ public:
 
     /// @brief Call `visit` for this widget and every descendant currently requesting a
     ///        freeze-capture pass (see needsFreezeCapture())
-    /// @details Needs protected mChildren access, so GUILayer::onShadowPass() can drive
+    /// @details Needs protected mChildren access, so GUILayer::onOffscreenPass() can drive
     ///          capture requests across the whole tree without IWidget exposing its
     ///          child list publicly.
     /// @param visit Called once per widget currently requesting a capture

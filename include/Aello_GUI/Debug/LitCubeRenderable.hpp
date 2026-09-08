@@ -30,8 +30,6 @@ namespace Aello::GUI {
 class RLitCube : public IRenderable {
 private:
     std::unique_ptr<VertexBuffer> mVertexBuffer;
-    std::unique_ptr<VertexBuffer> mShadowVertexBuffer;
-    IPipeline* mShadowCastPipeline = nullptr;
     ResolvedPipelineDesc mPipelineDesc;
     glm::vec3 mCenter;
     float mSize;
@@ -74,10 +72,6 @@ public:
         constexpr float ceHalfDiagonalFactor = 0.8660254f; // sqrt(3)/2
         return BoundingSphere{mCenter, mSize * ceHalfDiagonalFactor};
     }
-
-    /// @brief Draw this cube's geometry into a bound depth-only shadow-cast pipeline
-    /// @param shadowCastPipeline The bound depth-only shadow-cast pipeline
-    void onShadowPass(IPipeline& shadowCastPipeline);
 };
 
 } // namespace Aello::GUI

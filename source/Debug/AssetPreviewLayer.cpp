@@ -239,7 +239,7 @@ void AssetPreviewLayer::applyPreviewParticleEmitter(IRenderer& renderer,
     mMode = AssetPreviewMode::Particles;
 }
 
-void AssetPreviewLayer::onShadowPass(IRenderer& renderer) {
+void AssetPreviewLayer::onOffscreenPass(IRenderer& renderer) {
     renderer.beginOffscreenPass(*mColorRenderTarget);
 
     switch (mMode) {

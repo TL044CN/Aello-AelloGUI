@@ -14,6 +14,8 @@
 #include <Aello/Renderer/IPipeline.hpp>
 #include <Aello/Renderer/IRenderer.hpp>
 #include <Aello/Renderer/Renderables/Detail/LitPrimitiveCommon.hpp>
+#include <Aello/Renderer/Renderables/Detail/RenderableUtil.hpp>
+#include <Aello/Renderer/VertexBuffer.hpp>
 
 #include <glm/gtc/matrix_transform.hpp>
 
@@ -106,13 +108,6 @@ void RLitSphere::collectDrawCommands(std::vector<DrawCommand>& out) const {
 
 void RLitSphere::onDestroy(IRenderer& renderer) {
     Detail::destroyVertexBuffer(renderer, mPipelineDesc, mVertexBuffer);
-    Detail::destroyShadowBuffer(mShadowVertexBuffer, mShadowCastPipeline);
-}
-
-void RLitSphere::onShadowPass(IPipeline& shadowCastPipeline) {
-    Detail::drawShadowPass(shadowCastPipeline, mShadowVertexBuffer, mShadowCastPipeline, mWorldMatrix, [&] {
-        return buildVertices(mRadius, mUVRect, mRings, mSegments, mCounterClockwise);
-    });
 }
 
 std::optional<BoundingSphere> RLitSphere::getBoundingSphere() const {

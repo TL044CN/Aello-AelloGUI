@@ -68,7 +68,7 @@ public:
 
     void onRender(Aello::IRenderer& renderer) override;
 
-    void onShadowPass(Aello::IRenderer& renderer) override;
+    void onOffscreenPass(Aello::IRenderer& renderer) override;
 
     void onUpdate(float deltaTime, Aello::IRenderer& renderer) override;
 
